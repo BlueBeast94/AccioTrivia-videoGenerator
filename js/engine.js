@@ -98,16 +98,30 @@ function wrap(ctx, s, font, maxW) {
   if (cur) lines.push(cur);
   return lines;
 }
+// El texto con brillo se arma completo en una capa aparte y recién después se le aplica la transparencia
+// (como en el motor de Python); si no, las pasadas semitransparentes se suman y el texto aparece de golpe.
+const _glowLayer = new OffscreenCanvas(W, 400);
+const _gl = _glowLayer.getContext("2d");
 function glowText(ctx, x, y, s, font, fill, { glow = [255, 150, 40], radius = 14, alpha = 1 } = {}) {
   if (alpha <= 0) return;
+  const pad = radius * 3 + 10;
+  _gl.font = font;
+  const m = _gl.measureText(s);
+  const h = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) + 2 * pad;
+  if (_glowLayer.height < h) _glowLayer.height = h;
+  const ly = h / 2;
+  _gl.clearRect(0, 0, W, h);
+  _gl.font = font; _gl.textAlign = "center"; _gl.textBaseline = "middle";
+  _gl.shadowColor = rgba(glow); _gl.shadowBlur = radius * 2; _gl.shadowOffsetY = 0;
+  // la sombra se dibuja desplazada para que solo quede el brillo, sin el texto nítido
+  _gl.shadowOffsetX = W * 2; _gl.fillStyle = rgba(glow);
+  _gl.fillText(s, x - W * 2, ly);
+  _gl.shadowBlur = 0; _gl.shadowOffsetX = 0; _gl.shadowColor = "transparent";
+  _gl.lineWidth = 4; _gl.lineJoin = "round"; _gl.strokeStyle = "rgb(80,45,10)"; _gl.strokeText(s, x, ly);
+  _gl.fillStyle = rgba(fill); _gl.fillText(s, x, ly);
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.font = font; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.shadowColor = rgba(glow); ctx.shadowBlur = radius * 2; ctx.fillStyle = rgba(glow);
-  ctx.fillText(s, x, y);
-  ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
-  ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.strokeStyle = "rgb(80,45,10)"; ctx.strokeText(s, x, y);
-  ctx.fillStyle = rgba(fill); ctx.fillText(s, x, y);
+  ctx.drawImage(_glowLayer, 0, 0, W, h, 0, y - ly, W, h);
   ctx.restore();
 }
 /** Recorta y escala la imagen para llenar w x h (como ImageOps.fit). */
@@ -380,6 +394,10 @@ export class TriviaRenderer {
     let size = 88, lines;
     while (true) { lines = wrap(x, q, FONT.titulo(size), 930); if (lines.length <= 2 || size <= 56) break; size -= 4; }
     this.coverText = { size, lines };
+    const sub = (this.o.portadaSubtitulo || "").trim();
+    let subSize = 52, subLines = [];
+    if (sub) while (true) { subLines = wrap(x, sub, FONT.opciones(subSize), 900); if (subLines.length <= 2 || subSize <= 36) break; subSize -= 4; }
+    this.coverSub = { size: subSize, lines: subLines };
     this.coverInfo = `${this.o.preguntas.length} PREGUNTAS  ·  ${String(this.o.segundos)} SEGUNDOS`;
   }
 
@@ -406,13 +424,25 @@ export class TriviaRenderer {
     drawEmbers(ctx, t + 3);
     const a1 = easeOut(clamp01((t - 0.15) / 0.5));
     const { size, lines } = this.coverText;
-    let y = 1150 - (lines.length - 1) * size * 0.55 + (1 - a1) * 40;
+    const sub = this.coverSub, subLh = sub.size * 1.15;
+    const subBlock = sub.lines.length ? 18 + sub.lines.length * subLh : 0; // espacio que ocupa el subtítulo
+    let y = 1150 - (lines.length - 1) * size * 0.55 - subBlock * 0.75 + (1 - a1) * 40;
     for (const ln of lines) { glowText(ctx, CX, y, ln, FONT.titulo(size), GOLD, { radius: 14, alpha: a1 }); y += size * 1.1; }
+    if (sub.lines.length) {
+      const as = easeOut(clamp01((t - 0.35) / 0.5));
+      let sy = y - size * 1.1 + size * 0.55 + 18 + subLh / 2 + (1 - as) * 30;
+      for (const ln of sub.lines) {
+        glowText(ctx, CX, sy, ln, FONT.opciones(sub.size), CREAM, { radius: 8, alpha: as, glow: [20, 40, 90] });
+        sy += subLh;
+      }
+    }
     const a2 = easeOut(clamp01((t - 0.5) / 0.5));
     ctx.fillStyle = `rgba(6,12,30,${(170 * a2) / 255})`; ctx.fillRect(0, 1300, W, 230);
-    ctx.beginPath(); ctx.moveTo(CX - 330, 1300); ctx.lineTo(CX + 330, 1300); ctx.strokeStyle = rgba(GOLD, (150 * a2) / 255); ctx.lineWidth = 2; ctx.stroke();
-    text(ctx, CX, 1375, `NIVEL ${o.nivel.toUpperCase()}`, FONT.titulo(66), `rgba(255,255,255,${a2})`);
-    const a3 = easeOut(clamp01((t - 0.8) / 0.5));
+    // En los videos originales la línea, el nivel y el renglón de info se ven desde el primer cuadro;
+    // solo la franja oscura aparece de a poco.
+    ctx.beginPath(); ctx.moveTo(CX - 330, 1300); ctx.lineTo(CX + 330, 1300); ctx.strokeStyle = rgba(GOLD); ctx.lineWidth = 2; ctx.stroke();
+    text(ctx, CX, 1375, `NIVEL ${o.nivel.toUpperCase()}`, FONT.titulo(66), "#fff");
+    const a3 = 1;
     const f = FONT.titulo(42);
     const tw = measure(ctx, this.coverInfo, f);
     const x0 = CX - tw / 2 + 24, bx = x0 - 46;

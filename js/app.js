@@ -130,6 +130,7 @@ drop.ondrop = async (e) => {
 $("nivel").onchange = () => { $("segundos").value = NIVELES[$("nivel").value]; rebuildSoon(); };
 $("segundos").oninput = rebuildSoon;
 $("titulo").oninput = rebuildSoon;
+$("subtitulo").oninput = rebuildSoon;
 
 let timer = null;
 function rebuildSoon() { clearTimeout(timer); timer = setTimeout(rebuild, 350); }
@@ -138,6 +139,7 @@ function rebuild() {
   if (!project || !decoded) return;
   renderer = new TriviaRenderer({
     portadaTitulo: $("titulo").value.trim(),
+    portadaSubtitulo: $("subtitulo").value.trim(),
     nivel: $("nivel").value,
     segundos: Math.max(1, parseFloat($("segundos").value) || NIVELES[$("nivel").value]),
     portada: decoded.portada,

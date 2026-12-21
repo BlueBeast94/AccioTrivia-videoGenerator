@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "accio-trivia", "runtimeExecutable": "node", "runtimeArgs": ["C:/Users/Usuario/Desktop/AccioTriviaREPo/AccioTrivia-videoGenerator/dev/server.js"], "port": 5180 }
+  ]
+}
