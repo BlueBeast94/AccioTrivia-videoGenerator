@@ -1,0 +1,6 @@
+{
+  "name": "generador-trivias",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "node dev/server.js" }
+}

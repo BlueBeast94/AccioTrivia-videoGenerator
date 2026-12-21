@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generador de Trivias</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Generador de Trivias</h1>
+    <p>El video se arma acá mismo, en tu navegador. Nada se sube a ningún lado.</p>
+  </header>
+
+  <div id="unsupported" class="alert" hidden>
+    Este navegador no puede generar videos. Abrí la página en <b>Chrome</b> o <b>Edge</b> actualizado.
+  </div>
+
+  <main>
+    <section class="card" id="step1">
+      <h2><span class="num">1</span> Material</h2>
+      <label for="driveLink">Link de la carpeta de Google Drive</label>
+      <div class="row">
+        <input id="driveLink" type="url" placeholder="https://drive.google.com/drive/folders/...">
+        <button id="driveBtn">Cargar</button>
+      </div>
+      <p class="hint">La carpeta tiene que estar compartida como "cualquier persona con el enlace". También podés pegar el link de un archivo suelto (por ejemplo, el CSV).</p>
+
+      <div id="drop" class="drop">
+        <p><b>…o arrastrá acá la carpeta</b> (o el CSV y las imágenes)</p>
+        <div class="row center">
+          <label class="btn-sec">Elegir carpeta<input id="pickDir" type="file" webkitdirectory hidden></label>
+          <label class="btn-sec">Elegir archivos<input id="pickFiles" type="file" multiple hidden accept=".csv,image/*,audio/*"></label>
+        </div>
+      </div>
+
+      <div id="status" class="status" hidden>
+        <div class="row between"><b id="statusTitle">Material cargado</b><button id="clearBtn" class="link">Vaciar</button></div>
+        <ul id="checks"></ul>
+        <div id="thumbs" class="thumbs"></div>
+      </div>
+    </section>
+
+    <section class="card" id="step2">
+      <h2><span class="num">2</span> Datos del video</h2>
+      <label for="titulo">Título de la portada</label>
+      <input id="titulo" type="text" placeholder="Ej: Juro solemnemente que mis intenciones no son buenas">
+      <div class="grid2">
+        <div>
+          <label for="nivel">Nivel</label>
+          <select id="nivel">
+            <option value="principiante">Principiante</option>
+            <option value="intermedio">Intermedio</option>
+            <option value="avanzado">Avanzado</option>
+          </select>
+        </div>
+        <div>
+          <label for="segundos">Segundos por pregunta</label>
+          <input id="segundos" type="number" min="1" max="20" step="0.5" value="5">
+        </div>
+      </div>
+      <p class="hint">El temporizador cambia solo según el nivel: principiante 5 s, intermedio 4 s, avanzado 3 s (podés ajustarlo).</p>
+      <p class="hint" id="musicInfo">Música: tema de Hedwig (por defecto).</p>
+    </section>
+
+    <section class="card" id="step3">
+      <h2><span class="num">3</span> Vista previa y video</h2>
+      <div class="preview-wrap">
+        <canvas id="preview" width="1080" height="1920"></canvas>
+        <div class="preview-side">
+          <div class="jump">
+            <button data-jump="Portada" data-t="2.9">Portada</button>
+            <button data-jump="Pregunta 1" data-t="3">Pregunta 1</button>
+            <button data-jump="Respuesta 1" data-t="1.2">Respuesta 1</button>
+            <button data-jump="Cierre" data-t="1.5">Cierre</button>
+          </div>
+          <input id="scrub" type="range" min="0" max="0" value="0">
+          <p class="hint" id="scrubInfo"></p>
+          <button id="genBtn" class="primary" disabled>Generar video</button>
+          <div id="progress" hidden>
+            <div class="bar"><div id="barFill"></div></div>
+            <p class="hint" id="progText"></p>
+            <button id="cancelBtn" class="link">Cancelar</button>
+          </div>
+          <div id="result" hidden>
+            <video id="video" controls playsinline></video>
+            <a id="download" class="primary btn" download>Descargar MP4</a>
+          </div>
+          <p class="error" id="error" hidden></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
