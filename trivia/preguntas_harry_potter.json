@@ -1,0 +1,15 @@
+{
+  "titulo": "HARRY POTTER",
+  "preguntas": [
+    {"pregunta": "¿Cómo se llama la lechuza de Harry?", "opciones": ["Errol", "Hedwig", "Fawkes", "Pigwidgeon"], "correcta": 1},
+    {"pregunta": "¿A qué casa pertenece Luna Lovegood?", "opciones": ["Hufflepuff", "Slytherin", "Ravenclaw", "Gryffindor"], "correcta": 2},
+    {"pregunta": "¿Qué forma tiene el patronus de Harry?", "opciones": ["Un ciervo", "Una nutria", "Un fénix", "Un lobo"], "correcta": 0},
+    {"pregunta": "¿De qué andén sale el Expreso de Hogwarts?", "opciones": ["7 ½", "9 ½", "10 ¼", "9 ¾"], "correcta": 3},
+    {"pregunta": "¿Cómo se llama el perro de tres cabezas?", "opciones": ["Fang", "Fluffy", "Norberto", "Buckbeak"], "correcta": 1},
+    {"pregunta": "¿Qué hechizo desarma al oponente?", "opciones": ["Lumos", "Accio", "Expelliarmus", "Wingardium Leviosa"], "correcta": 2},
+    {"pregunta": "¿En qué posición juega Harry al quidditch?", "opciones": ["Buscador", "Guardián", "Golpeador", "Cazador"], "correcta": 0},
+    {"pregunta": "¿Cuál es el segundo nombre de Harry?", "opciones": ["Albus", "Sirius", "Arthur", "James"], "correcta": 3},
+    {"pregunta": "¿Quién es el Príncipe Mestizo?", "opciones": ["Tom Riddle", "Severus Snape", "Sirius Black", "Remus Lupin"], "correcta": 1},
+    {"pregunta": "¿Quiénes custodian la prisión de Azkaban?", "opciones": ["Trolls", "Elfos domésticos", "Dementores", "Hipogrifos"], "correcta": 2}
+  ]
+}
