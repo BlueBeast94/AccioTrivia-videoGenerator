@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 :root {
   --bg: #0e1224; --card: #171c35; --line: #2a3158; --text: #ece6d6; --muted: #a8a3b8;
   --gold: #f2ca70; --green: #2f9a55; --red: #d9534f;
