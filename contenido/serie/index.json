@@ -1,0 +1,12 @@
+{
+  "videos": [
+    {
+      "id": "ep-01-02",
+      "titulo": "¿Viste bien el estreno de la serie?",
+      "subtitulo": "Con spoilers de los episodios 1 y 2",
+      "nivel": "principiante",
+      "episodios": "Episodios 1 y 2",
+      "archivos": ["preguntas.csv", "portada.svg", "respuesta-1.svg", "respuesta-2.svg", "respuesta-3.svg", "respuesta-4.svg", "respuesta-5.svg"]
+    }
+  ]
+}

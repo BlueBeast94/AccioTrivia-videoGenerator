@@ -9,7 +9,7 @@ import driveHandler from "../api/drive.js";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = +process.env.PORT || 5180;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
-  ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json" };
+  ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json", ".csv": "text/csv; charset=utf-8" };
 
 function vercelRes(res) {
   res.status = (c) => { res.statusCode = c; return res; };
@@ -32,6 +32,7 @@ http.createServer(async (req, res) => {
     await fs.writeFile(out, Buffer.concat(chunks));
     return res.end(out);
   }
+  if (/^\/(clasica|serie)\/?$/.test(url.pathname)) url.pathname = "/generador.html"; // igual que vercel.json
   let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, "");
   if (!p || p.endsWith(path.sep)) p = path.join(p, "index.html");
   const file = path.join(ROOT, p);

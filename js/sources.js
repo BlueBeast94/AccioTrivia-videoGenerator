@@ -1,7 +1,7 @@
 // Material del video: viene de una carpeta de Google Drive (link) o de archivos subidos/arrastrados.
 // Todo termina como una lista de { name, blob }.
 
-export const IMG_EXT = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+export const IMG_EXT = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"];
 export const AUDIO_EXT = [".mp3", ".wav", ".m4a", ".aac", ".ogg"];
 
 const ext = (n) => (n.match(/\.[^.]+$/) || [""])[0].toLowerCase();
@@ -32,6 +32,22 @@ export async function fetchDriveFiles(items, onProgress) {
     onProgress?.(++done, wanted.length);
   }));
   return out;
+}
+
+// ---------- Videos ya preparados (carpeta contenido/ del sitio) ----------
+
+export async function listReady(tipo) {
+  const r = await fetch(`/contenido/${tipo}/index.json`, { cache: "no-cache" });
+  if (!r.ok) throw new Error("No pude leer la lista de videos preparados.");
+  return (await r.json()).videos;
+}
+
+export async function fetchReady(tipo, video) {
+  return Promise.all(video.archivos.map(async (name) => {
+    const r = await fetch(`/contenido/${tipo}/${video.id}/${name}`, { cache: "no-cache" });
+    if (!r.ok) throw new Error(`No pude abrir "${name}".`);
+    return { name, blob: await r.blob() };
+  }));
 }
 
 // ---------- CSV ----------
@@ -106,6 +122,15 @@ export async function buildProject(files) {
 /** Devuelve { frames: [ImageBitmap], durs: [segundos] } */
 export async function decodeImage(blob) {
   const type = blob.type || "";
+  if (/svg/.test(type)) { // el navegador no pasa SVG a bitmap directo: se dibuja primero en un canvas
+    const url = URL.createObjectURL(blob);
+    try {
+      const im = new Image(); im.src = url; await im.decode();
+      const c = new OffscreenCanvas(im.naturalWidth, im.naturalHeight);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      return { frames: [await createImageBitmap(c)], durs: [1] };
+    } finally { URL.revokeObjectURL(url); }
+  }
   if ("ImageDecoder" in window && /gif|webp/.test(type)) {
     try {
       const dec = new ImageDecoder({ data: blob.stream(), type });
@@ -130,7 +155,7 @@ export async function decodeImage(blob) {
 
 /** Le pone el tipo correcto al blob según la extensión (Drive a veces manda octet-stream). */
 export function typed(file) {
-  const map = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif" };
+  const map = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml" };
   const t = map[ext(file.name)];
   return t && file.blob.type !== t ? new Blob([file.blob], { type: t }) : file.blob;
 }

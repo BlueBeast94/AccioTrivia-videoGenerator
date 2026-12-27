@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/clasica", "destination": "/generador.html" },
+    { "source": "/serie", "destination": "/generador.html" }
+  ]
+}

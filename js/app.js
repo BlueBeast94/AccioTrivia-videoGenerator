@@ -1,11 +1,22 @@
 import { TriviaRenderer, loadFonts, NIVELES, FPS } from "./engine.js";
-import { listDriveFolder, fetchDriveFiles, buildProject, decodeImage, typed, IMG_EXT, AUDIO_EXT } from "./sources.js";
+import { listDriveFolder, fetchDriveFiles, buildProject, listReady, fetchReady, parseCSV, decodeImage, typed, IMG_EXT, AUDIO_EXT } from "./sources.js";
 import { browserSupported, mixAudio, encodeMP4 } from "./encode.js";
 
 const $ = (id) => document.getElementById(id);
+// Cada dirección es un tipo de video: /clasica o /serie
+const TIPOS = {
+  clasica: { nombre: "Trivia clásica", musica: "/assets/audio/musica.mp3", musicaNombre: "tema de Hedwig (por defecto)" },
+  serie: { nombre: "Trivia de la serie", musica: "/assets/audio/musica-serie.mp3", musicaNombre: "tema original de la serie de trivias (por defecto)", preparados: true },
+};
+const TIPO = location.pathname.replace(/\/+$/, "").endsWith("/serie") ? "serie" : "clasica";
+const CONF = TIPOS[TIPO];
+document.body.dataset.tema = TIPO;
+document.title = CONF.nombre;
+$("pagina").textContent = CONF.nombre;
+
 const DEFAULTS = {
-  music: "assets/audio/musica.mp3",
-  sounds: { opcion: "assets/audio/opcion.wav", correcto: "assets/audio/correcto.mp3", tick: "assets/audio/tick.wav" },
+  music: CONF.musica,
+  sounds: { opcion: "/assets/audio/opcion.wav", correcto: "/assets/audio/correcto.mp3", tick: "/assets/audio/tick.wav" },
   musicVol: 1, fadeOut: 3, sfxVol: 1,
 };
 
@@ -49,7 +60,7 @@ async function refreshProject() {
   li(conImg === project.preguntas.length ? "ok" : "warn", `${conImg} de ${project.preguntas.length} respuestas con imagen`);
   li(project.portada ? "ok" : "warn", project.portada ? `Portada: ${project.portada.name}` : "Sin portada");
   for (const a of project.avisos) li("warn", a);
-  $("musicInfo").textContent = project.musica ? `Música: ${project.musica.name} (de la carpeta).` : "Música: tema de Hedwig (por defecto).";
+  $("musicInfo").textContent = project.musica ? `Música: ${project.musica.name} (de la carpeta).` : `Música: ${CONF.musicaNombre}.`;
 
   const thumb = async (f, cap) => {
     const fig = document.createElement("figure");
@@ -101,7 +112,7 @@ const accept = (f) => {
 };
 $("pickDir").onchange = (e) => addFiles([...e.target.files].filter(accept).map((f) => ({ name: f.name, blob: f })));
 $("pickFiles").onchange = (e) => addFiles([...e.target.files].filter(accept).map((f) => ({ name: f.name, blob: f })));
-$("clearBtn").onclick = () => { files = []; refreshProject(); };
+$("clearBtn").onclick = () => { files = []; $("sheet").hidden = true; refreshProject(); };
 
 const drop = $("drop");
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
@@ -125,6 +136,51 @@ drop.ondrop = async (e) => {
   addFiles(out);
 };
 
+// ---------- videos preparados ----------
+
+async function initReady() {
+  if (!CONF.preparados) return;
+  $("ready").hidden = false;
+  try {
+    const videos = await listReady(TIPO);
+    $("readyList").replaceChildren(...videos.map((v) => {
+      const b = document.createElement("button");
+      b.className = "ready-item";
+      const t = document.createElement("b"); t.textContent = v.titulo;
+      const s = document.createElement("span"); s.textContent = `${v.episodios} · nivel ${v.nivel}`;
+      b.append(t, s);
+      b.onclick = () => loadReady(v, b);
+      return b;
+    }));
+    if (!videos.length) $("readyList").textContent = "Todavía no hay videos preparados.";
+  } catch (e) { $("readyList").textContent = e.message; }
+}
+
+async function loadReady(v, btn) {
+  document.querySelectorAll(".ready-item").forEach((b) => b.classList.toggle("on", b === btn));
+  try {
+    files = await fetchReady(TIPO, v);
+    $("titulo").value = v.titulo; $("subtitulo").value = v.subtitulo || "";
+    $("nivel").value = v.nivel; $("segundos").value = NIVELES[v.nivel];
+    $("scrub").value = 0;
+    await refreshProject();
+    const csv = files.find((f) => f.name.endsWith(".csv"));
+    const rows = parseCSV(await csv.blob.text());
+    $("sheetRows").replaceChildren(...rows.map((r, i) => {
+      const li = document.createElement("li");
+      const q = document.createElement("b"); q.textContent = r.pregunta;
+      const a = document.createElement("span"); a.textContent = `${r.correcta}) ${r[`opcion_${r.correcta.toLowerCase()}`]} · episodio ${r.episodio}`;
+      const f = document.createElement("span"); f.className = "src";
+      (r.fuentes || "").split(/\s+/).filter((u) => /^https:\/\//.test(u)).forEach((u) => {
+        const l = document.createElement("a"); l.href = u; l.target = "_blank"; l.rel = "noopener"; l.textContent = new URL(u).hostname.replace("www.", ""); f.append(l);
+      });
+      li.append(q, a, f); return li;
+    }));
+    $("sheetDl").href = `/contenido/${TIPO}/${v.id}/${csv.name}`; $("sheetDl").download = `${v.id}.csv`;
+    $("sheet").hidden = false;
+  } catch (e) { showError(e.message); }
+}
+
 // ---------- datos del video ----------
 
 $("nivel").onchange = () => { $("segundos").value = NIVELES[$("nivel").value]; rebuildSoon(); };
@@ -138,6 +194,7 @@ function rebuildSoon() { clearTimeout(timer); timer = setTimeout(rebuild, 350); 
 function rebuild() {
   if (!project || !decoded) return;
   renderer = new TriviaRenderer({
+    tema: TIPO,
     portadaTitulo: $("titulo").value.trim(),
     portadaSubtitulo: $("subtitulo").value.trim(),
     nivel: $("nivel").value,
@@ -199,7 +256,7 @@ $("genBtn").onclick = async () => {
     lastUrl = URL.createObjectURL(blob);
     $("video").src = lastUrl;
     $("download").href = lastUrl;
-    $("download").download = `trivia_${slug($("titulo").value)}.mp4`;
+    $("download").download = `trivia_${TIPO === "serie" ? "serie_" : ""}${slug($("titulo").value)}.mp4`;
     $("download").textContent = `Descargar MP4 (${(blob.size / 1e6).toFixed(1)} MB)`;
     $("result").hidden = false;
     window.__lastVideo = blob; // para pruebas
@@ -214,8 +271,10 @@ $("cancelBtn").onclick = () => abort?.abort();
 // ---------- inicio ----------
 
 if (!browserSupported()) $("unsupported").hidden = false;
+$("musicInfo").textContent = `Música: ${CONF.musicaNombre}.`;
+initReady();
 await loadFonts();
-pctx.fillStyle = "#0c1632"; pctx.fillRect(0, 0, 1080, 1920);
+pctx.fillStyle = TIPO === "serie" ? "#0a2a24" : "#0c1632"; pctx.fillRect(0, 0, 1080, 1920);
 pctx.fillStyle = "#a8a3b8"; pctx.font = "600 52px system-ui"; pctx.textAlign = "center";
 pctx.fillText("Cargá el material", 540, 940);
 pctx.fillText("para ver la vista previa", 540, 1010);
