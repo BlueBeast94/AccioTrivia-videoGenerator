@@ -83,8 +83,14 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
 .ficha:has(:disabled):hover { border-color: var(--line); }
 .msg { margin: 10px 0 0; }
 .msg:empty { display: none; }
-#avance { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); padding: 14px 16px; background: #0f332b; border: 1px solid var(--gold); border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / .5); z-index: 5; }
-#avance .msg { margin: 0 0 10px; }
+#avance { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); padding: 14px 16px; background: #0f332b; border: 1px solid var(--gold); border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / .5); z-index: 5; display: flex; align-items: center; gap: 16px; }
+#avance p { margin: 0; }
+#avance .link { padding: 4px 0; }
+.circulo { position: relative; flex: none; width: 72px; height: 72px; display: grid; place-items: center; }
+.circulo svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.circulo circle { fill: none; stroke: #22493f; stroke-width: 6; }
+.circulo #arco { stroke: var(--green); stroke-linecap: round; stroke-dasharray: 0 100; }
+.circulo b { font-size: 17px; font-variant-numeric: tabular-nums; }
 .revision { display: grid; grid-template-columns: 320px 1fr; gap: 24px; align-items: start; }
 .lado { position: sticky; top: 16px; display: grid; gap: 12px; }
 .lado #video { width: 100%; max-height: none; aspect-ratio: 9 / 16; border-radius: 10px; background: #000; display: block; }

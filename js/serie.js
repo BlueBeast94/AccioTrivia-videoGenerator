@@ -64,11 +64,24 @@ function puedeGenerar() { $("generar").disabled = ocupado || !info || !elegidos(
 function trabajando(si) {
   ocupado = si;
   $("avance").hidden = !si;
+  if (!si) clearInterval(reloj);
   for (const b of [$("actualizar"), $("confirmar"), $("descartar")]) b.disabled = si;
   $("preguntas").inert = $("musica").inert = si;
   puedeGenerar();
 }
-function avance(t, p) { $("avanceTexto").textContent = t; $("barFill").style.width = `${(p * 100).toFixed(1)}%`; }
+let reloj = null;
+function circulo(p) {
+  const n = Math.round(p * 100);
+  $("porcentaje").textContent = `${n}%`; $("circulo").setAttribute("aria-valuenow", n);
+  $("arco").style.strokeDasharray = `${n} 100`;
+}
+function avance(t, p) { clearInterval(reloj); if ($("avanceTexto").textContent !== t) $("avanceTexto").textContent = t; circulo(p); }
+/** Para las esperas sin avance conocido (buscar y crear preguntas): sube cada vez más lento, sin llegar a "hasta". */
+function esperar(t, desde, hasta, segundos) {
+  avance(t, desde);
+  const t0 = performance.now();
+  reloj = setInterval(() => circulo(desde + (hasta - desde) * (1 - Math.exp(-(performance.now() - t0) / 1000 / segundos))), 250);
+}
 
 function spoilers(ps) {
   const e = [...new Set(ps.map((q) => +q.episodio))].sort((a, b) => a - b);
@@ -102,14 +115,14 @@ $("generar").onclick = async () => {
   if (ocupado) return;
   if (v && !v.listo && !confirm("Hay un video sin confirmar. ¿Lo descartás y generás otro?")) return;
   $("error").textContent = "";
-  trabajando(true);
+  trabajando(true); avance("Empezando…", 0);
   try {
     await mandarPendientes();
     if (v && !v.listo) await soltar();
     $("revision").hidden = true;
     const nivel = document.querySelector("[name=nivel]:checked").value;
     const titulo = TITULOS[nivel][Math.floor(Math.random() * TITULOS[nivel].length)];
-    avance(info.gemini ? "Buscando información de los episodios, creando preguntas y revisando que no se repitan. Puede tardar unos minutos." : "Eligiendo preguntas que no se usaron…", 0.08);
+    esperar(info.gemini ? "Buscando información de los episodios, creando preguntas y revisando que no se repitan. Puede tardar unos minutos." : "Eligiendo preguntas que no se usaron…", 0, 0.55, info.gemini ? 45 : 3);
     const eps = elegidos();
     const r = await api({ accion: "preguntas", nivel, episodios: eps, titulo, previas: info.hoja ? undefined : leer(LOCAL) });
     if (!info.hoja) {
@@ -117,12 +130,12 @@ $("generar").onclick = async () => {
       anotarLocal(r.guardar.map((q) => (q.video === "nuevo" ? { ...q, video: r.video } : q)));
     }
     v = { video: r.video, nivel, eps, preguntas: r.preguntas.map((q) => ({ ...q, video: r.video })), avisos: r.avisos, musica: TEMAS[0][1], listo: false };
-    avance("Preparando las imágenes…", 0.15);
+    esperar("Preparando las imágenes…", 0.55, 0.65, 15);
     await buscarImagenes(v.preguntas, v.avisos);
     $("titulo").value = titulo; $("subtitulo").value = spoilers(v.preguntas);
     $("tema").value = TEMAS[0][1]; $("escuchar").src = TEMAS[0][1];
     pintar();
-    if (await armar()) {
+    if (await armar(0.65)) {
       $("revision").hidden = false;
       $("revTitulo").focus({ preventScroll: true });
       $("revision").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -132,7 +145,7 @@ $("generar").onclick = async () => {
 
 // ---------- video ----------
 
-async function armar() {
+async function armar(desde = 0) {
   const r = new TriviaRenderer({
     tema: "serie", portadaTitulo: $("titulo").value.trim(), portadaSubtitulo: $("subtitulo").value.trim(), nivel: v.nivel, segundos: NIVELES[v.nivel],
     portada: await portada(),
@@ -140,9 +153,9 @@ async function armar() {
   });
   abort = new AbortController(); $("cancelar").hidden = false;
   try {
-    avance("Mezclando la música y los sonidos…", 0.2);
+    avance("Mezclando la música y los sonidos…", desde);
     const audio = await mixAudio({ total: r.duration, music: v.musica, musicVol: 1, fadeOut: 3, sounds: SONIDOS, events: r.events, sfxVol: 1 });
-    v.blob = await encodeMP4(r, audio, { signal: abort.signal, onProgress: (p, t) => avance(`Armando el video. ${t}`, 0.2 + p * 0.8) });
+    v.blob = await encodeMP4(r, audio, { signal: abort.signal, onProgress: (p, t) => avance(`Armando el video. ${t}`, desde + p * (1 - desde)) });
   } catch (e) {
     if (e.name !== "AbortError") throw new Error(`No se pudo armar el video: ${e.message}`);
     $("revision").hidden = false; cambio();
@@ -214,7 +227,7 @@ function tarjeta(q, i) {
 async function otra(i) {
   if (ocupado) return;
   const vieja = v.preguntas[i];
-  trabajando(true); $("revMsg").textContent = "Buscando otra pregunta…";
+  trabajando(true); $("revMsg").textContent = ""; esperar("Buscando otra pregunta…", 0, 0.95, 8);
   try {
     const r = await api({ accion: "preguntas", nivel: v.nivel, episodios: v.eps, cuantas: 1, video: v.video, titulo: $("titulo").value,
       enUso: v.preguntas.map((q) => q.id), previas: info.hoja ? undefined : leer(LOCAL) });
@@ -235,7 +248,7 @@ async function soltar() {
 }
 $("descartar").onclick = async () => {
   if (ocupado || !confirm("¿Descartás este video? Sus preguntas quedan disponibles para otro.")) return;
-  trabajando(true);
+  trabajando(true); $("avance").hidden = true;
   try { await soltar(); } catch (e) { $("revMsg").textContent = e.message; } finally { trabajando(false); }
 };
 
