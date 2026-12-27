@@ -1,23 +1,11 @@
 import { TriviaRenderer, loadFonts, NIVELES, FPS } from "./engine.js";
 import { listDriveFolder, fetchDriveFiles, buildProject, decodeImage, typed, IMG_EXT, AUDIO_EXT } from "./sources.js";
-import { initAuto } from "./auto.js";
 import { browserSupported, mixAudio, encodeMP4 } from "./encode.js";
 
 const $ = (id) => document.getElementById(id);
-// Cada dirección es un tipo de video: /clasica o /serie
-const TIPOS = {
-  clasica: { nombre: "Trivia clásica", musica: "/assets/audio/musica.mp3", musicaNombre: "tema de Hedwig (por defecto)" },
-  serie: { nombre: "Trivia de la serie", musica: "/assets/audio/musica-serie.mp3", musicaNombre: "tema original de la serie de trivias (por defecto)", auto: true },
-};
-const TIPO = location.pathname.replace(/\/+$/, "").endsWith("/serie") ? "serie" : "clasica";
-const CONF = TIPOS[TIPO];
-document.body.dataset.tema = TIPO;
-document.title = CONF.nombre;
-$("pagina").textContent = CONF.nombre;
-
 const DEFAULTS = {
-  music: CONF.musica,
-  sounds: { opcion: "/assets/audio/opcion.wav", correcto: "/assets/audio/correcto.mp3", tick: "/assets/audio/tick.wav" },
+  music: "assets/audio/musica.mp3",
+  sounds: { opcion: "assets/audio/opcion.wav", correcto: "assets/audio/correcto.mp3", tick: "assets/audio/tick.wav" },
   musicVol: 1, fadeOut: 3, sfxVol: 1,
 };
 
@@ -61,7 +49,7 @@ async function refreshProject() {
   li(conImg === project.preguntas.length ? "ok" : "warn", `${conImg} de ${project.preguntas.length} respuestas con imagen`);
   li(project.portada ? "ok" : "warn", project.portada ? `Portada: ${project.portada.name}` : "Sin portada");
   for (const a of project.avisos) li("warn", a);
-  $("musicInfo").textContent = project.musica ? `Música: ${project.musica.name} (de la carpeta).` : `Música: ${CONF.musicaNombre}.`;
+  $("musicInfo").textContent = project.musica ? `Música: ${project.musica.name} (de la carpeta).` : "Música: tema de Hedwig (por defecto).";
 
   const thumb = async (f, cap) => {
     const fig = document.createElement("figure");
@@ -150,7 +138,6 @@ function rebuildSoon() { clearTimeout(timer); timer = setTimeout(rebuild, 350); 
 function rebuild() {
   if (!project || !decoded) return;
   renderer = new TriviaRenderer({
-    tema: TIPO,
     portadaTitulo: $("titulo").value.trim(),
     portadaSubtitulo: $("subtitulo").value.trim(),
     nivel: $("nivel").value,
@@ -195,11 +182,9 @@ function slug(s) {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "").toLowerCase().slice(0, 60) || "trivia";
 }
 
-/** Genera el video con lo que esté cargado. Devuelve true si terminó bien. */
-async function generate() {
-  if (!renderer) return false;
+$("genBtn").onclick = async () => {
+  if (!renderer) return;
   rebuild();
-  let ok = false;
   $("error").hidden = true; $("result").hidden = true; $("progress").hidden = false;
   abort = new AbortController(); updateGen();
   const prog = (p, t) => { $("barFill").style.width = `${(p * 100).toFixed(1)}%`; $("progText").textContent = t; };
@@ -214,38 +199,23 @@ async function generate() {
     lastUrl = URL.createObjectURL(blob);
     $("video").src = lastUrl;
     $("download").href = lastUrl;
-    $("download").download = `trivia_${TIPO === "serie" ? "serie_" : ""}${slug($("titulo").value)}.mp4`;
+    $("download").download = `trivia_${slug($("titulo").value)}.mp4`;
     $("download").textContent = `Descargar MP4 (${(blob.size / 1e6).toFixed(1)} MB)`;
     $("result").hidden = false;
     window.__lastVideo = blob; // para pruebas
-    ok = true;
   } catch (e) {
     if (e.name !== "AbortError") showError(`No se pudo generar el video: ${e.message}`);
   } finally {
     $("progress").hidden = true; abort = null; updateGen();
   }
-  return ok;
-}
-$("genBtn").onclick = generate;
+};
 $("cancelBtn").onclick = () => abort?.abort();
 
 // ---------- inicio ----------
 
 if (!browserSupported()) $("unsupported").hidden = false;
-$("musicInfo").textContent = `Música: ${CONF.musicaNombre}.`;
 await loadFonts();
-if (CONF.auto) initAuto({
-  tipo: TIPO, segundos: NIVELES, generate,
-  async load(archivos, { titulo, subtitulo, nivel }) {
-    files = archivos;
-    $("titulo").value = titulo; $("subtitulo").value = subtitulo;
-    $("nivel").value = nivel; $("segundos").value = NIVELES[nivel];
-    $("scrub").value = 0;
-    await refreshProject();
-    if (!renderer) throw new Error("No pude preparar las preguntas.");
-  },
-});
-pctx.fillStyle = TIPO === "serie" ? "#0a2a24" : "#0c1632"; pctx.fillRect(0, 0, 1080, 1920);
+pctx.fillStyle = "#0c1632"; pctx.fillRect(0, 0, 1080, 1920);
 pctx.fillStyle = "#a8a3b8"; pctx.font = "600 52px system-ui"; pctx.textAlign = "center";
 pctx.fillText("Cargá el material", 540, 940);
 pctx.fillText("para ver la vista previa", 540, 1010);

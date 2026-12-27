@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trivia de la serie</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-tema="serie">
+  <header>
+    <a class="volver" href="/">← Cambiar tipo de video</a>
+    <h1>Trivia de la serie</h1>
+    <p>Elegís los episodios, la página crea las preguntas y el video, y vos lo aprobás antes de descargarlo.</p>
+  </header>
+
+  <div id="unsupported" class="alert" hidden>
+    Este navegador no puede generar videos. Abrí la página en <b>Chrome</b> o <b>Edge</b> actualizado.
+  </div>
+
+  <main>
+    <section class="card ancho" id="pedido">
+      <fieldset>
+        <legend>Episodios</legend>
+        <div id="episodios" class="fichas"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Dificultad</legend>
+        <div id="niveles" class="fichas"></div>
+      </fieldset>
+      <div id="claveCaja" hidden>
+        <label for="clave">Clave de la página</label>
+        <input id="clave" type="password" autocomplete="current-password">
+      </div>
+      <button id="generar" class="primary" disabled>Generar video</button>
+      <p class="error msg" id="error" role="alert"></p>
+      <p class="hint" id="estado"></p>
+    </section>
+
+    <section class="card ancho" id="revision" hidden>
+      <h2 id="revTitulo" tabindex="-1">Revisá el video</h2>
+      <div class="revision">
+        <div class="lado">
+          <video id="video" controls playsinline></video>
+          <button id="actualizar" hidden>Actualizar video con los cambios</button>
+          <button id="confirmar" class="primary">Está todo bien, descargar</button>
+          <a id="bajar" class="btn" hidden>Descargar otra vez</a>
+          <button id="descartar" class="link">Descartar este video</button>
+          <p class="msg" id="revMsg" role="status"></p>
+        </div>
+        <div>
+          <div id="avisos"></div>
+          <label for="titulo">Título de la portada</label>
+          <input id="titulo" type="text" maxlength="90">
+          <label for="subtitulo">Subtítulo</label>
+          <input id="subtitulo" type="text" maxlength="90">
+          <div id="musica">
+            <label for="tema">Música</label>
+            <select id="tema"></select>
+            <input id="temaArchivo" type="file" accept="audio/*" hidden>
+            <audio id="escuchar" controls preload="none"></audio>
+          </div>
+          <div id="preguntas"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="avance" hidden>
+      <p class="msg" id="avanceTexto" role="status"></p>
+      <div class="bar"><div id="barFill"></div></div>
+      <button id="cancelar" class="link" hidden>Cancelar</button>
+  </div>
+
+  <dialog id="imagenes" aria-labelledby="imgTitulo">
+    <div class="row between"><h2 id="imgTitulo">Cambiar imagen</h2><button id="imgCerrar" class="link">Cerrar</button></div>
+    <div id="imgIA">
+      <label for="imgPedido">Pedir un dibujo nuevo</label>
+      <div class="row"><input id="imgPedido" type="text" maxlength="200" placeholder="Ej: una escoba apoyada en una pared de piedra"><button id="imgDibujar">Dibujar</button></div>
+    </div>
+    <p class="msg" id="imgMsg" role="status"></p>
+    <p><label class="btn-sec">Subir una imagen mía<input id="imgSubir" type="file" accept="image/*" hidden></label></p>
+    <div id="galeria" class="galeria"></div>
+  </dialog>
+
+  <script type="module" src="/js/serie.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "accio-trivia", "runtimeExecutable": "node", "runtimeArgs": ["dev/server.js"], "port": 5180, "env": { "PLANILLA_URL": "prueba" } }
+    { "name": "accio-trivia", "runtimeExecutable": "node", "runtimeArgs": ["dev/server.js"], "port": 5180, "env": { "PLANILLA_URL": "prueba", "GEMINI_API_KEY": "prueba" } }
   ]
 }

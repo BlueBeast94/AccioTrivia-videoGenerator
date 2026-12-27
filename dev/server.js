@@ -5,16 +5,17 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import driveHandler from "../api/drive.js";
-import planillaHandler from "../api/planilla.js";
+import serieHandler from "../api/serie.js";
+import { hojaPrueba, geminiPrueba } from "./prueba.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = +process.env.PORT || 5180;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
   ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json", ".csv": "text/csv; charset=utf-8" };
 
-// Planilla de mentira para probar sin Google: PLANILLA_URL=prueba node dev/server.js
-if (process.env.PLANILLA_URL === "prueba") process.env.PLANILLA_URL = `http://localhost:${PORT}/api/_planilla`;
-const LIBRO = path.join(ROOT, "dev", "salida", "planilla.json");
+// Para probar sin cuentas: PLANILLA_URL=prueba y GEMINI_API_KEY=prueba usan versiones de mentira (dev/prueba.js).
+if (process.env.PLANILLA_URL === "prueba") process.env.PLANILLA_URL = `http://localhost:${PORT}/api/_hoja`;
+if (process.env.GEMINI_API_KEY === "prueba") process.env.GEMINI_URL = `http://localhost:${PORT}/api/_gemini`;
 const leer = async (req) => { const c = []; for await (const x of req) c.push(x); return Buffer.concat(c).toString("utf8"); };
 
 function vercelRes(res) {
@@ -30,21 +31,12 @@ http.createServer(async (req, res) => {
     req.query = Object.fromEntries(url.searchParams);
     return driveHandler(req, vercelRes(res));
   }
-  if (url.pathname === "/api/planilla") {
+  if (url.pathname === "/api/serie") {
     if (req.method === "POST") req.body = JSON.parse(await leer(req) || "{}");
-    return planillaHandler(req, vercelRes(res));
+    return serieHandler(req, vercelRes(res));
   }
-  if (url.pathname === "/api/_planilla") { // hace lo mismo que planilla/Codigo.gs
-    const filas = JSON.parse(await fs.readFile(LIBRO, "utf8").catch(() => "[]"));
-    const videos = filas.reduce((m, f) => Math.max(m, f.video), 0);
-    if (req.method !== "POST") return vercelRes(res).json({ ok: true, usadas: filas.map((f) => f.id), videos });
-    const p = JSON.parse(await leer(req));
-    const nuevas = p.filas.filter((q) => !filas.some((f) => f.id === q.id));
-    filas.push(...nuevas.map((q) => ({ video: videos + 1, nivel: p.nivel, titulo: p.titulo, ...q })));
-    await fs.mkdir(path.dirname(LIBRO), { recursive: true });
-    await fs.writeFile(LIBRO, JSON.stringify(filas, null, 1));
-    return vercelRes(res).json({ ok: true, video: videos + (nuevas.length ? 1 : 0) });
-  }
+  if (url.pathname === "/api/_hoja") return hojaPrueba(req.method === "POST" ? await leer(req) : null, vercelRes(res));
+  if (url.pathname === "/api/_gemini") return geminiPrueba(JSON.parse(await leer(req)), vercelRes(res));
   if (url.pathname === "/api/_guardar" && req.method === "POST") { // solo para pruebas locales
     const chunks = [];
     for await (const c of req) chunks.push(c);
@@ -53,7 +45,8 @@ http.createServer(async (req, res) => {
     await fs.writeFile(out, Buffer.concat(chunks));
     return res.end(out);
   }
-  if (/^\/(clasica|serie)\/?$/.test(url.pathname)) url.pathname = "/generador.html"; // igual que vercel.json
+  if (url.pathname === "/clasica") url.pathname = "/generador.html"; // igual que vercel.json
+  if (url.pathname === "/serie") url.pathname = "/serie.html";
   let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, "");
   if (!p || p.endsWith(path.sep)) p = path.join(p, "index.html");
   const file = path.join(ROOT, p);
