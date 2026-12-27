@@ -10,7 +10,7 @@
   <header>
     <a class="volver" href="/">← Cambiar tipo de video</a>
     <h1 id="pagina">Generador de Trivias</h1>
-    <p>El video se arma acá mismo, en tu navegador. Nada se sube a ningún lado.</p>
+    <p>El video se arma acá mismo, en tu navegador.</p>
   </header>
 
   <div id="unsupported" class="alert" hidden>
@@ -18,18 +18,17 @@
   </div>
 
   <main>
+    <section class="card" id="auto" hidden>
+      <h2 id="autoTitulo">Elegí la dificultad</h2>
+      <div id="niveles" class="niveles" role="radiogroup" aria-label="Dificultad"></div>
+      <button id="autoBtn" class="primary" disabled>Generar video</button>
+      <p id="autoMsg" class="auto-msg" role="status"></p>
+      <p class="hint" id="sheetState"></p>
+      <button id="manualBtn" class="link">Hacerlo con mi propio material</button>
+    </section>
+
     <section class="card" id="step1">
       <h2><span class="num">1</span> Material</h2>
-      <div id="ready" hidden>
-        <p class="lead">Videos preparados</p>
-        <div id="readyList" class="ready-list"></div>
-        <details id="sheet" hidden>
-          <summary>Ver preguntas, respuestas y fuentes</summary>
-          <ol id="sheetRows"></ol>
-          <a id="sheetDl" class="btn">Descargar planilla (CSV)</a>
-        </details>
-        <p class="lead sep">O usá tu propio material</p>
-      </div>
       <label for="driveLink">Link de la carpeta de Google Drive</label>
       <div class="row">
         <input id="driveLink" type="url" placeholder="https://drive.google.com/drive/folders/...">
@@ -100,6 +99,10 @@
             <a id="download" class="primary btn" download>Descargar MP4</a>
           </div>
           <p class="error" id="error" hidden></p>
+          <div id="usadas" hidden>
+            <h3>Preguntas de este video</h3>
+            <ol id="usadasLista"></ol>
+          </div>
         </div>
       </div>
     </section>

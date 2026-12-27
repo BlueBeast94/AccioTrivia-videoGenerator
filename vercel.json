@@ -2,5 +2,8 @@
   "rewrites": [
     { "source": "/clasica", "destination": "/generador.html" },
     { "source": "/serie", "destination": "/generador.html" }
-  ]
+  ],
+  "functions": {
+    "api/planilla.js": { "includeFiles": "contenido/serie/banco.csv" }
+  }
 }

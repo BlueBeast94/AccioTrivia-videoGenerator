@@ -34,20 +34,25 @@ export async function fetchDriveFiles(items, onProgress) {
   return out;
 }
 
-// ---------- Videos ya preparados (carpeta contenido/ del sitio) ----------
+// ---------- Banco de preguntas del sitio (contenido/<tipo>/) ----------
 
-export async function listReady(tipo) {
-  const r = await fetch(`/contenido/${tipo}/index.json`, { cache: "no-cache" });
-  if (!r.ok) throw new Error("No pude leer la lista de videos preparados.");
-  return (await r.json()).videos;
+export async function loadBank(tipo) {
+  const r = await fetch(`/contenido/${tipo}/banco.csv`, { cache: "no-cache" });
+  if (!r.ok) throw new Error("No pude leer el banco de preguntas.");
+  return parseCSV(await r.text());
 }
 
-export async function fetchReady(tipo, video) {
-  return Promise.all(video.archivos.map(async (name) => {
-    const r = await fetch(`/contenido/${tipo}/${video.id}/${name}`, { cache: "no-cache" });
-    if (!r.ok) throw new Error(`No pude abrir "${name}".`);
-    return { name, blob: await r.blob() };
+/** Convierte 5 preguntas del banco en los mismos archivos que traería una carpeta. */
+export async function bankFiles(tipo, preguntas) {
+  const cols = ["pregunta", "opcion_a", "opcion_b", "opcion_c", "opcion_d", "correcta", "imagen"];
+  const celda = (s) => `"${String(s).replace(/"/g, '""')}"`;
+  const csv = [cols.join(";"), ...preguntas.map((q) => cols.map((c) => celda(q[c])).join(";"))].join("\n");
+  const imgs = await Promise.all(["portada", ...new Set(preguntas.map((q) => q.imagen))].map(async (n) => {
+    const r = await fetch(`/contenido/${tipo}/img/${n}.svg`, { cache: "no-cache" });
+    if (!r.ok) throw new Error(`No pude abrir la ilustración "${n}".`);
+    return { name: `${n}.svg`, blob: await r.blob() };
   }));
+  return [{ name: "preguntas.csv", blob: new Blob([csv], { type: "text/csv" }) }, ...imgs];
 }
 
 // ---------- CSV ----------

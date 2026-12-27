@@ -66,19 +66,27 @@ input[type=range] { width: 100%; accent-color: var(--gold); }
 
 .volver { color: var(--muted); font-size: 14px; }
 .volver:hover { color: var(--gold); }
-.lead { margin: 0 0 8px; font-weight: 600; }
-.lead.sep { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.ready-list { display: grid; gap: 8px; }
-.ready-item { text-align: left; white-space: normal; display: grid; gap: 3px; }
-.ready-item span { color: var(--muted); font-size: 13px; }
-.ready-item.on { border-color: var(--gold); outline: 1px solid var(--gold); }
-#sheet { margin-top: 10px; font-size: 14px; }
-#sheet summary { cursor: pointer; color: var(--gold); }
-#sheet ol { padding-left: 20px; }
-#sheet li { margin-bottom: 10px; }
-#sheet li b, #sheet li span { display: block; }
-#sheet .src { color: var(--muted); font-size: 12.5px; }
-#sheet .src a { color: var(--muted); margin-right: 10px; }
+
+/* ---------- generar con un clic ---------- */
+#auto { grid-column: 1 / -1; }
+.niveles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+@media (max-width: 640px) { .niveles { grid-template-columns: 1fr; } }
+.nivel { display: grid; gap: 4px; margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #08201b; cursor: pointer; }
+.nivel input { position: absolute; opacity: 0; pointer-events: none; }
+.nivel b { font-size: 17px; color: var(--text); }
+.nivel span { font-size: 13px; color: var(--muted); }
+.nivel:hover { border-color: var(--gold); }
+.nivel:has(:checked) { border-color: var(--gold); background: #16483a; }
+.nivel:has(:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+.auto-msg { margin: 10px 0 0; }
+.auto-msg:empty { display: none; }
+.auto #step1, .auto #step2, .auto #step3 .num, .auto #genBtn, .auto:not(.listo) #step3 { display: none; }
+#usadas h3 { margin: 6px 0 0; font-size: 16px; }
+#usadas ol { padding-left: 20px; margin: 8px 0 0; font-size: 14px; }
+#usadas li { margin-bottom: 10px; }
+#usadas li b, #usadas li span { display: block; }
+#usadas li span, #usadas a { color: var(--muted); }
+#usadas a { margin-right: 10px; font-size: 12.5px; }
 
 /* ---------- inicio ---------- */
 .home { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }

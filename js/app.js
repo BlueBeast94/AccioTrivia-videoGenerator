@@ -1,12 +1,13 @@
 import { TriviaRenderer, loadFonts, NIVELES, FPS } from "./engine.js";
-import { listDriveFolder, fetchDriveFiles, buildProject, listReady, fetchReady, parseCSV, decodeImage, typed, IMG_EXT, AUDIO_EXT } from "./sources.js";
+import { listDriveFolder, fetchDriveFiles, buildProject, decodeImage, typed, IMG_EXT, AUDIO_EXT } from "./sources.js";
+import { initAuto } from "./auto.js";
 import { browserSupported, mixAudio, encodeMP4 } from "./encode.js";
 
 const $ = (id) => document.getElementById(id);
 // Cada dirección es un tipo de video: /clasica o /serie
 const TIPOS = {
   clasica: { nombre: "Trivia clásica", musica: "/assets/audio/musica.mp3", musicaNombre: "tema de Hedwig (por defecto)" },
-  serie: { nombre: "Trivia de la serie", musica: "/assets/audio/musica-serie.mp3", musicaNombre: "tema original de la serie de trivias (por defecto)", preparados: true },
+  serie: { nombre: "Trivia de la serie", musica: "/assets/audio/musica-serie.mp3", musicaNombre: "tema original de la serie de trivias (por defecto)", auto: true },
 };
 const TIPO = location.pathname.replace(/\/+$/, "").endsWith("/serie") ? "serie" : "clasica";
 const CONF = TIPOS[TIPO];
@@ -112,7 +113,7 @@ const accept = (f) => {
 };
 $("pickDir").onchange = (e) => addFiles([...e.target.files].filter(accept).map((f) => ({ name: f.name, blob: f })));
 $("pickFiles").onchange = (e) => addFiles([...e.target.files].filter(accept).map((f) => ({ name: f.name, blob: f })));
-$("clearBtn").onclick = () => { files = []; $("sheet").hidden = true; refreshProject(); };
+$("clearBtn").onclick = () => { files = []; refreshProject(); };
 
 const drop = $("drop");
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
@@ -135,51 +136,6 @@ drop.ondrop = async (e) => {
   else for (const f of e.dataTransfer.files) if (accept(f)) out.push({ name: f.name, blob: f });
   addFiles(out);
 };
-
-// ---------- videos preparados ----------
-
-async function initReady() {
-  if (!CONF.preparados) return;
-  $("ready").hidden = false;
-  try {
-    const videos = await listReady(TIPO);
-    $("readyList").replaceChildren(...videos.map((v) => {
-      const b = document.createElement("button");
-      b.className = "ready-item";
-      const t = document.createElement("b"); t.textContent = v.titulo;
-      const s = document.createElement("span"); s.textContent = `${v.episodios} · nivel ${v.nivel}`;
-      b.append(t, s);
-      b.onclick = () => loadReady(v, b);
-      return b;
-    }));
-    if (!videos.length) $("readyList").textContent = "Todavía no hay videos preparados.";
-  } catch (e) { $("readyList").textContent = e.message; }
-}
-
-async function loadReady(v, btn) {
-  document.querySelectorAll(".ready-item").forEach((b) => b.classList.toggle("on", b === btn));
-  try {
-    files = await fetchReady(TIPO, v);
-    $("titulo").value = v.titulo; $("subtitulo").value = v.subtitulo || "";
-    $("nivel").value = v.nivel; $("segundos").value = NIVELES[v.nivel];
-    $("scrub").value = 0;
-    await refreshProject();
-    const csv = files.find((f) => f.name.endsWith(".csv"));
-    const rows = parseCSV(await csv.blob.text());
-    $("sheetRows").replaceChildren(...rows.map((r, i) => {
-      const li = document.createElement("li");
-      const q = document.createElement("b"); q.textContent = r.pregunta;
-      const a = document.createElement("span"); a.textContent = `${r.correcta}) ${r[`opcion_${r.correcta.toLowerCase()}`]} · episodio ${r.episodio}`;
-      const f = document.createElement("span"); f.className = "src";
-      (r.fuentes || "").split(/\s+/).filter((u) => /^https:\/\//.test(u)).forEach((u) => {
-        const l = document.createElement("a"); l.href = u; l.target = "_blank"; l.rel = "noopener"; l.textContent = new URL(u).hostname.replace("www.", ""); f.append(l);
-      });
-      li.append(q, a, f); return li;
-    }));
-    $("sheetDl").href = `/contenido/${TIPO}/${v.id}/${csv.name}`; $("sheetDl").download = `${v.id}.csv`;
-    $("sheet").hidden = false;
-  } catch (e) { showError(e.message); }
-}
 
 // ---------- datos del video ----------
 
@@ -239,9 +195,11 @@ function slug(s) {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "").toLowerCase().slice(0, 60) || "trivia";
 }
 
-$("genBtn").onclick = async () => {
-  if (!renderer) return;
+/** Genera el video con lo que esté cargado. Devuelve true si terminó bien. */
+async function generate() {
+  if (!renderer) return false;
   rebuild();
+  let ok = false;
   $("error").hidden = true; $("result").hidden = true; $("progress").hidden = false;
   abort = new AbortController(); updateGen();
   const prog = (p, t) => { $("barFill").style.width = `${(p * 100).toFixed(1)}%`; $("progText").textContent = t; };
@@ -260,20 +218,33 @@ $("genBtn").onclick = async () => {
     $("download").textContent = `Descargar MP4 (${(blob.size / 1e6).toFixed(1)} MB)`;
     $("result").hidden = false;
     window.__lastVideo = blob; // para pruebas
+    ok = true;
   } catch (e) {
     if (e.name !== "AbortError") showError(`No se pudo generar el video: ${e.message}`);
   } finally {
     $("progress").hidden = true; abort = null; updateGen();
   }
-};
+  return ok;
+}
+$("genBtn").onclick = generate;
 $("cancelBtn").onclick = () => abort?.abort();
 
 // ---------- inicio ----------
 
 if (!browserSupported()) $("unsupported").hidden = false;
 $("musicInfo").textContent = `Música: ${CONF.musicaNombre}.`;
-initReady();
 await loadFonts();
+if (CONF.auto) initAuto({
+  tipo: TIPO, segundos: NIVELES, generate,
+  async load(archivos, { titulo, subtitulo, nivel }) {
+    files = archivos;
+    $("titulo").value = titulo; $("subtitulo").value = subtitulo;
+    $("nivel").value = nivel; $("segundos").value = NIVELES[nivel];
+    $("scrub").value = 0;
+    await refreshProject();
+    if (!renderer) throw new Error("No pude preparar las preguntas.");
+  },
+});
 pctx.fillStyle = TIPO === "serie" ? "#0a2a24" : "#0c1632"; pctx.fillRect(0, 0, 1080, 1920);
 pctx.fillStyle = "#a8a3b8"; pctx.font = "600 52px system-ui"; pctx.textAlign = "center";
 pctx.fillText("Cargá el material", 540, 940);
