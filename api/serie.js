@@ -1,6 +1,7 @@
 // Función de Vercel de la trivia de la serie.
 //   GET  /api/serie                                    -> episodios, estado de las conexiones
 //   POST /api/serie { accion: "preguntas", nivel, episodios, cuantas, titulo } -> preguntas nuevas, ya anotadas en el Sheet
+//   POST /api/serie { accion: "pendientes" }           -> videos que quedaron sin confirmar
 //   POST /api/serie { accion: "guardar", preguntas }   -> actualiza el Sheet (confirmar, corregir, descartar)
 //   POST /api/serie { accion: "dibujo", descripcion }  -> un dibujo SVG nuevo
 // Variables de entorno: GEMINI_API_KEY, PLANILLA_URL y, si se quiere, CLAVE para que nadie más use la página.
@@ -95,6 +96,13 @@ async function preguntas({ nivel, episodios: pedidos, cuantas, titulo, video, pr
   return { video: num, preguntas: filas.slice(0, n), guardar: filas, nuevas: nuevas.length, avisos };
 }
 
+/** Videos generados que no se confirmaron ni se descartaron. */
+async function pendientes() {
+  const videos = new Map();
+  if (hayHoja()) for (const q of await leerHoja()) if (q.estado === "En revisión" && q.video) videos.set(q.video, [...(videos.get(q.video) || []), limpiar({ ...q, episodio: +q.episodio })]);
+  return { videos: [...videos].filter(([, ps]) => ps.length === POR_VIDEO).map(([video, ps]) => ({ video, nivel: ps[0].nivel, titulo: ps[0].titulo, preguntas: ps })) };
+}
+
 async function guardar({ preguntas: lista }) {
   if (!Array.isArray(lista) || !lista.length || lista.length > 20) throw new Aviso("No hay nada para guardar.");
   for (const q of lista) {
@@ -118,6 +126,7 @@ export default async function handler(req, res) {
     if (clave && req.headers["x-clave"] !== encodeURIComponent(clave)) return res.status(401).json({ error: "La clave no es correcta." });
     const b = req.body || {};
     if (b.accion === "preguntas") return res.status(200).json(await preguntas(b));
+    if (b.accion === "pendientes") return res.status(200).json(await pendientes());
     if (b.accion === "guardar") return res.status(200).json(await guardar(b));
     if (b.accion === "dibujo") {
       if (!hayGemini()) throw new Aviso("Para dibujar hace falta conectar Gemini.");

@@ -23,10 +23,22 @@ let abort = null, ocupado = false;
 const leer = (k) => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
 const guardarLocal = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); } catch { /* sin espacio o bloqueado */ } };
 
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+/** fetch que aguanta cortes cortos: si se cae la conexión (o la PC se suspende), espera y prueba de nuevo. */
+async function pedir(url, opciones, intentos = 4) {
+  for (let i = 1; ; i++) {
+    try { return await fetch(url, opciones); } catch {
+      if (i >= intentos) throw new Error("Se cortó la conexión.");
+      await pausa(1500 * i);
+    }
+  }
+}
+
 async function api(cuerpo) {
-  const r = await fetch("/api/serie", cuerpo ? {
+  // Crear preguntas no se repite solo: el pedido pudo haber llegado y ya estar anotado.
+  const r = await pedir("/api/serie", cuerpo ? {
     method: "POST", headers: { "Content-Type": "application/json", "X-Clave": encodeURIComponent($("clave").value) }, body: JSON.stringify(cuerpo),
-  } : { cache: "no-store" }).catch(() => { throw new Error("No hay conexión. Probá de nuevo."); });
+  } : { cache: "no-store" }, cuerpo?.accion === "preguntas" ? 1 : 4);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || (r.status === 504 ? "Tardó demasiado. Probá con menos episodios." : `Error ${r.status}`));
   return j;
@@ -61,10 +73,18 @@ function ficha(tipo, name, value, checked, disabled, titulo, detalle) {
   return el("label", { className: "ficha" }, el("input", { type: tipo, name, value, checked, disabled, onchange: puedeGenerar }), el("b", { textContent: titulo }), el("span", { textContent: detalle }));
 }
 function puedeGenerar() { $("generar").disabled = ocupado || !info || !elegidos().length || !browserSupported(); }
+let candado = null;
+/** Mientras trabaja, pide que la PC no se suspenda. */
+async function despierta(si) {
+  if (!si) { candado?.release().catch(() => {}); candado = null; return; }
+  try { const c = await navigator.wakeLock?.request("screen"); if (ocupado) candado = c; else c?.release(); } catch { /* no se puede en este navegador */ }
+}
+document.addEventListener("visibilitychange", () => { if (ocupado && document.visibilityState === "visible") despierta(true); });
 function trabajando(si) {
   ocupado = si;
   $("avance").hidden = !si;
   if (!si) clearInterval(reloj);
+  despierta(si);
   for (const b of [$("actualizar"), $("confirmar"), $("descartar")]) b.disabled = si;
   $("preguntas").inert = $("musica").inert = si;
   puedeGenerar();
@@ -90,7 +110,7 @@ function spoilers(ps) {
 
 async function ponerImagen(q, blob) { q.img = await decodeImage(blob); q.blob = blob; }
 async function deLista(q, nombre) {
-  const r = await fetch(`/contenido/serie/img/${nombre}.svg`);
+  const r = await pedir(`/contenido/serie/img/${nombre}.svg`);
   if (!r.ok) throw new Error("No pude abrir el dibujo.");
   await ponerImagen(q, await r.blob()); q.imagen = nombre;
 }
@@ -129,19 +149,57 @@ $("generar").onclick = async () => {
       r.video = leer(LOCAL).reduce((m, q) => Math.max(m, +q.video || 0), 0) + 1;
       anotarLocal(r.guardar.map((q) => (q.video === "nuevo" ? { ...q, video: r.video } : q)));
     }
-    v = { video: r.video, nivel, eps, preguntas: r.preguntas.map((q) => ({ ...q, video: r.video })), avisos: r.avisos, musica: TEMAS[0][1], listo: false };
-    esperar("Preparando las imágenes…", 0.55, 0.65, 15);
-    await buscarImagenes(v.preguntas, v.avisos);
-    $("titulo").value = titulo; $("subtitulo").value = spoilers(v.preguntas);
-    $("tema").value = TEMAS[0][1]; $("escuchar").src = TEMAS[0][1];
-    pintar();
-    if (await armar(0.65)) {
-      $("revision").hidden = false;
-      $("revTitulo").focus({ preventScroll: true });
-      $("revision").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    }
-  } catch (e) { $("error").textContent = e.message; } finally { trabajando(false); estado(); }
+    try { await preparar({ video: r.video, nivel, eps, titulo, preguntas: r.preguntas, avisos: r.avisos }, 0.55); }
+    catch (e) { throw new Error(`${e.message} Las preguntas quedaron guardadas: tocá "Retomar" para seguir.`); }
+  } catch (e) { $("error").textContent = e.message; } finally { trabajando(false); estado(); verPendientes(); }
 };
+
+/** De las preguntas al video listo para revisar. */
+async function preparar({ video, nivel, eps, titulo, preguntas, avisos }, desde) {
+  const nuevo = { video, nivel, eps, preguntas: preguntas.map((q) => ({ ...q, video })), avisos, musica: TEMAS[0][1], listo: false };
+  const medio = desde + (1 - desde) * 0.3;
+  esperar("Dibujando las imágenes. Puede tardar un par de minutos.", desde, medio, 50);
+  await buscarImagenes(nuevo.preguntas, nuevo.avisos);
+  v = nuevo;
+  $("titulo").value = titulo; $("subtitulo").value = spoilers(v.preguntas);
+  $("tema").value = TEMAS[0][1]; $("escuchar").src = TEMAS[0][1];
+  pintar();
+  if (await armar(medio)) {
+    $("revision").hidden = false;
+    $("revTitulo").focus({ preventScroll: true });
+    $("revision").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+}
+
+// ---------- retomar ----------
+
+async function verPendientes() {
+  try {
+    const lista = info.hoja ? (await api({ accion: "pendientes" })).videos : pendientesLocales();
+    const otros = lista.filter((p) => p.video !== v?.video);
+    $("aMedias").hidden = !otros.length;
+    $("aMediasLista").replaceChildren(...otros.map((p) => {
+      const eps = [...new Set(p.preguntas.map((q) => +q.episodio))].sort((a, b) => a - b);
+      return el("div", { className: "media" }, el("span", { textContent: `Video ${p.video}, ${NOMBRES[p.nivel].toLowerCase()}, ${eps.length > 1 ? "episodios" : "episodio"} ${eps.join(", ")}` }),
+        el("button", { textContent: "Retomar", onclick: () => retomar(p, eps) }));
+    }));
+  } catch { $("aMedias").hidden = true; } // es una ayuda: si falla, no molesta
+}
+function pendientesLocales() {
+  const m = new Map();
+  for (const q of leer(LOCAL)) if (q.estado === "En revisión") m.set(q.video, [...(m.get(q.video) || []), q]);
+  return [...m].filter(([, ps]) => ps.length === 5).map(([video, ps]) => ({ video, nivel: ps[0].nivel, titulo: ps[0].titulo, preguntas: ps }));
+}
+async function retomar(p, eps) {
+  if (ocupado) return;
+  if (v && !v.listo && !confirm("Hay otro video abierto sin confirmar. Queda guardado para retomarlo después, pero se pierden los cambios que le hiciste. ¿Seguimos?")) return;
+  $("error").textContent = ""; $("revision").hidden = $("aMedias").hidden = true;
+  trabajando(true); avance("Retomando el video…", 0);
+  try {
+    await anotar(p.preguntas.map((q) => ({ id: q.id, estado: "En revisión" }))); // renueva la fecha, para que nadie más las use
+    await preparar({ ...p, eps, titulo: p.titulo || TITULOS[p.nivel][0], avisos: [] }, 0);
+  } catch (e) { $("error").textContent = e.message; } finally { trabajando(false); verPendientes(); }
+}
 
 // ---------- video ----------
 
@@ -332,5 +390,6 @@ try {
   $("episodios").replaceChildren(...info.episodios.map((e) => ficha("checkbox", "episodio", e.numero, e.alAire, !e.alAire, `Episodio ${e.numero}`, e.alAire ? e.nombre || "Ya salió" : `Sale el ${fecha(e.fecha)}`)));
   $("claveCaja").hidden = !info.clave;
   estado();
+  if (!info.clave) verPendientes(); else $("clave").onchange = verPendientes;
 } catch (e) { $("error").textContent = `No pude cargar los episodios. ${e.message}`; }
 puedeGenerar();

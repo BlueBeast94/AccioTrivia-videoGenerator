@@ -91,6 +91,8 @@ legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
 .circulo circle { fill: none; stroke: #22493f; stroke-width: 6; }
 .circulo #arco { stroke: var(--green); stroke-linecap: round; stroke-dasharray: 0 100; }
 .circulo b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.media { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0 0; }
+#aMedias h2 { margin: 0; }
 .revision { display: grid; grid-template-columns: 320px 1fr; gap: 24px; align-items: start; }
 .lado { position: sticky; top: 16px; display: grid; gap: 12px; }
 .lado #video { width: 100%; max-height: none; aspect-ratio: 9 / 16; border-radius: 10px; background: #000; display: block; }
