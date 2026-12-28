@@ -98,7 +98,7 @@ function buho(x, cx, cy, e, t, gesto) {
 }
 
 export class RoscoRenderer {
-  /** o: { titulo, parte, partes, segundos, preguntas: [{letra, pista, respuesta, img?: {frames, durs}}] } */
+  /** o: { titulo, nivel, parte, partes, segundos, preguntas: [{letra, pista, respuesta, img?: {frames, durs}}] } */
   constructor(o) {
     this.o = o; this.fondo = fondo();
     this.previas = ABECEDARIO.indexOf(o.preguntas[0].letra); // letras de las partes anteriores
@@ -133,6 +133,7 @@ export class RoscoRenderer {
     this.rueda(x, s.tipo === "tapa" ? t : -9, hechas, s.i === undefined ? -1 : this.previas + s.i, s.tipo === "respuesta", gt);
     this.centro(x, s, t, gt);
     this[s.tipo](x, t, s.i);
+    this.nivel(x);
   }
 
   hojas(x, t) {
@@ -148,6 +149,14 @@ export class RoscoRenderer {
     x.font = FUENTE(46); const w = x.measureText(s).width + 84;
     caja(x, CX - w / 2 - 4, 152, w + 8, 88, 44, C.oro); caja(x, CX - w / 2, 156, w, 80, 40, C.fuerte);
     texto(x, s, CX, 199, 46, C.crema);
+  }
+
+  /** La dificultad, abajo de la carta y por encima de los botones de las redes. */
+  nivel(x) {
+    const s = `NIVEL ${this.o.nivel.toUpperCase()}`;
+    x.font = FUENTE(48); const w = x.measureText(s).width + 88;
+    caja(x, CX - w / 2 - 4, 1594, w + 8, 88, 44, C.oro); caja(x, CX - w / 2, 1598, w, 80, 40, C.tinta);
+    texto(x, s, CX, 1641, 48, C.oro);
   }
 
   rueda(x, t, hechas, actual, respondida, gt) {

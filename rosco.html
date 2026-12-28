@@ -10,7 +10,7 @@
   <header>
     <a class="volver" href="/">← Cambiar tipo de video</a>
     <h1>Harry Potter de la A a la Z</h1>
-    <p>Una pregunta por letra. Elegís la dificultad y en cuántos videos se reparte, y aprobás cada parte antes de descargarla.</p>
+    <p>Una pregunta por letra. Elegís la dificultad y en cuántos videos se reparte, y vas generando y aprobando una parte por vez.</p>
   </header>
 
   <div id="unsupported" class="alert" hidden>
@@ -39,7 +39,7 @@
         <label for="clave">Clave de la página</label>
         <input id="clave" type="password" autocomplete="current-password">
       </div>
-      <button id="generar" class="primary" disabled>Generar videos</button>
+      <button id="generar" class="primary" disabled></button>
       <p class="error msg" id="error" role="alert"></p>
       <p class="hint" id="estado"></p>
     </section>
@@ -50,9 +50,11 @@
       <div class="revision">
         <div class="lado">
           <video id="video" controls playsinline></video>
+          <p id="sinVideo" class="sin-video" hidden>Esta parte todavía no tiene video.</p>
           <button id="actualizar" hidden></button>
           <button id="confirmar" class="primary"></button>
           <a id="bajar" class="btn" hidden>Descargar otra vez</a>
+          <button id="siguiente" class="siguiente" hidden></button>
           <p class="msg" id="revMsg" role="status"></p>
           <button id="descartar" class="link">Descartar las partes sin confirmar</button>
         </div>

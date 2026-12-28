@@ -56,7 +56,7 @@ function trabajando(si) {
   $("avance").hidden = !si;
   if (!si) { clearInterval(reloj); $("cancelar").hidden = true; abort = null; }
   despierta(si);
-  for (const id of ["actualizar", "confirmar", "descartar", "faltantes", "titulo"]) $(id).disabled = si;
+  for (const id of ["actualizar", "confirmar", "descartar", "faltantes", "titulo", "siguiente"]) $(id).disabled = si;
   $("preguntas").inert = $("musica").inert = $("solapas").inert = si;
   puedeGenerar();
 }
@@ -85,6 +85,7 @@ function reparto() {
   $("reparto").replaceChildren(...partes.map((l) => el("li", { textContent: rango(l) })));
   const s = Math.round(TR.TAPA + TR.CIERRE + partes[0].length * (TR.ENTRA + NIVELES[nivelElegido()] + TR.RESPUESTA));
   const largo = s < 90 ? `${s} segundos` : `${Math.floor(s / 60)} min ${s % 60} s`;
+  $("generar").textContent = partes.length > 1 ? `Generar la parte 1 (${rango(partes[0])})` : "Generar video";
   $("duracion").textContent = partes.length > 1 ? `${partes.length} videos de hasta ${largo} cada uno.` : `Un solo video de ${largo}.`;
 }
 
@@ -146,22 +147,24 @@ $("generar").onclick = async () => {
   } catch (e) { $("error").textContent = e.message; } finally { trabajando(false); verPendientes(); }
 };
 
-/** De las 27 preguntas a los videos listos para revisar. */
+/** Con las 27 preguntas elegidas, dibuja y arma solo la primera parte que falta. Las demás se piden con el botón. */
 async function preparar({ video, nivel, partes, titulo, preguntas, avisos }, desde) {
   const grupos = partir(partes).map((letras, i) => {
     const ps = preguntas.filter((q) => letras.includes(q.letra));
     return { n: i + 1, preguntas: ps, sucio: true, listo: ps.every((q) => q.estado === "Confirmada") };
   });
   const nuevo = { video, nivel, partes, avisos, grupos, musica: TEMAS[0][1], actual: Math.max(0, grupos.findIndex((g) => !g.listo)) };
-  const pendientes = grupos.filter((g) => !g.listo), medio = desde + (1 - desde) * 0.6;
-  nuevo.motivo = await buscarImagenes(grupos.flatMap((g) => g.preguntas), desde, medio);
+  const primera = grupos[nuevo.actual], medio = desde + (1 - desde) * 0.6;
+  nuevo.motivo = await buscarImagenes(primera.preguntas, desde, medio);
   if (v) for (const g of v.grupos) if (g.url) URL.revokeObjectURL(g.url);
   v = nuevo;
   $("titulo").value = titulo || TITULOS[0];
   $("tema").value = TEMAS[0][1]; $("escuchar").src = TEMAS[0][1]; $("escuchar").hidden = false; $("temaArchivo").hidden = true;
   $("revMsg").textContent = "";
-  await armar(pendientes, medio);
-  $("revision").hidden = false; pintar();
+  await armar([primera], medio);
+  $("revision").hidden = false; pintar(); mostrarRevision();
+}
+function mostrarRevision() {
   $("revTitulo").focus({ preventScroll: true });
   $("revision").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
@@ -173,7 +176,7 @@ async function armar(grupos, desde = 0) {
     for (const [i, g] of grupos.entries()) {
       const de = desde + (1 - desde) * i / grupos.length, ancho = (1 - desde) / grupos.length, cual = v.partes > 1 ? `la parte ${g.n} de ${v.partes}` : "el video";
       avance(`Armando ${cual}…`, de);
-      const r = new RoscoRenderer({ titulo, parte: g.n, partes: v.partes, segundos: NIVELES[v.nivel], preguntas: g.preguntas });
+      const r = new RoscoRenderer({ titulo, nivel: NOMBRES[v.nivel], parte: g.n, partes: v.partes, segundos: NIVELES[v.nivel], preguntas: g.preguntas });
       const audio = await mixAudio({ total: r.duration, music: v.musica, musicVol: 1, fadeOut: 3, loop: true, sounds: SONIDOS, events: r.events, sfxVol: 1 });
       const blob = await encodeMP4(r, audio, { signal, onProgress: (p, t) => avance(`Armando ${cual}. ${t}`, de + p * ancho) });
       if (g.url) URL.revokeObjectURL(g.url);
@@ -216,7 +219,13 @@ async function retomar(p) {
 // ---------- revisión ----------
 
 const grupo = () => v.grupos[v.actual];
-const paraRehacer = () => v.grupos.filter((g) => g.sucio && (!g.listo || g === grupo()));
+const paraRehacer = () => v.grupos.filter((g) => g.url && g.sucio && (!g.listo || g === grupo()));
+
+/** La próxima parte sin video: primero las que vienen después de la que se está viendo. */
+function siguiente() {
+  const faltan = v.grupos.filter((g) => !g.url && !g.listo && g !== grupo());
+  return grupo().url || grupo().listo ? faltan.find((g) => g.n > grupo().n) || faltan[0] : undefined;
+}
 
 function pintar() {
   const g = grupo(), sinDibujo = v.grupos.flatMap((x) => x.preguntas).filter((q) => q.falta);
@@ -224,6 +233,7 @@ function pintar() {
     ...(sinDibujo.length ? [el("p", { className: "hint", textContent: `Sin dibujo: ${sinDibujo.map((q) => q.letra).join(", ")}. En esas letras aparece el búho.${v.motivo ? ` Motivo: ${v.motivo}.` : ""}` })] : []));
   $("faltantes").hidden = !sinDibujo.length || !info.gemini; $("faltantes").textContent = "Dibujar las que faltan";
   $("preguntas").replaceChildren(...g.preguntas.map(tarjeta));
+  $("video").hidden = !g.url; $("sinVideo").hidden = !!g.url;
   if (g.url) $("video").src = g.url; else { $("video").removeAttribute("src"); $("video").load(); }
   botones();
 }
@@ -231,11 +241,14 @@ function botones() {
   const g = grupo(), n = paraRehacer().length;
   $("solapas").hidden = v.partes === 1;
   $("solapas").replaceChildren(...v.grupos.map((x, i) => {
-    const b = el("button", { onclick: () => { v.actual = i; $("revMsg").textContent = ""; pintar(); } }, el("b", { textContent: `Parte ${x.n}` }), el("span", { textContent: `${rango(x.preguntas.map((q) => q.letra))}${x.listo ? " · lista" : ""}` }));
+    const b = el("button", { onclick: () => { v.actual = i; $("revMsg").textContent = ""; pintar(); } }, el("b", { textContent: `Parte ${x.n}` }), el("span", { textContent: `${rango(x.preguntas.map((q) => q.letra))}${x.listo ? " · lista" : x.url ? "" : " · sin generar"}` }));
     b.setAttribute("aria-pressed", i === v.actual); return b;
   }));
-  $("actualizar").hidden = !g.sucio;
-  $("actualizar").textContent = !g.url ? "Armar el video" : n > 1 ? `Actualizar los ${n} videos` : "Actualizar video con los cambios";
+  $("actualizar").hidden = !g.sucio; $("actualizar").className = g.url ? "" : "primary";
+  const s = siguiente();
+  $("siguiente").hidden = !s;
+  if (s) { $("siguiente").textContent = `Generar la siguiente parte (${s.n}: ${rango(s.preguntas.map((q) => q.letra))})`; $("siguiente").className = g.listo && !g.sucio ? "primary siguiente" : "siguiente"; }
+  $("actualizar").textContent = !g.url ? `Generar la parte ${g.n}` : n > 1 ? `Actualizar los ${n} videos` : "Actualizar video con los cambios";
   $("confirmar").hidden = g.sucio || g.listo;
   $("confirmar").textContent = v.partes > 1 ? `Está todo bien, descargar parte ${g.n}` : "Está todo bien, descargar";
   $("bajar").hidden = !g.listo || g.sucio;
@@ -254,7 +267,7 @@ function tarjeta(q, i) {
   const decir = () => { const r = relacion(q.letra, q.respuesta); tipo.textContent = r === "contiene" ? `Contiene la ${q.letra}` : r ? `Empieza con ${q.letra}` : `No tiene la ${q.letra}`; };
   const campo = (k, max, etiqueta) => [el("label", { textContent: etiqueta, htmlFor: `${k}-${i}` }), el("input", { type: "text", value: q[k], maxLength: max, id: `${k}-${i}`, oninput: (e) => { q[k] = e.target.value.trim(); decir(); cambio(); } })];
   decir();
-  const foto = q.blob ? el("img", { className: "dib", alt: `Imagen de ${q.respuesta}`, src: URL.createObjectURL(q.blob) }) : el("div", { className: "dib sin", textContent: "Sin dibujo" });
+  const foto = q.blob ? el("img", { className: "dib", alt: `Imagen de ${q.respuesta}`, src: URL.createObjectURL(q.blob) }) : el("div", { className: "dib sin", textContent: q.falta ? "Sin dibujo" : "Se dibuja al generar esta parte" });
   return el("article", { className: "pregunta" },
     el("h3", {}, el("span", {}, el("b", { className: "letra", textContent: q.letra }), tipo), el("button", { textContent: "Cambiar pregunta", onclick: () => otra(i) })),
     el("div", {}, foto, el("button", { textContent: "Cambiar imagen", onclick: () => abrirImagenes(i) })),
@@ -276,16 +289,28 @@ function validar(grupos) {
 }
 
 $("actualizar").onclick = async () => {
-  const cuales = paraRehacer();
-  if (ocupado || !validar(cuales)) return;
+  if (!ocupado) hacer(grupo().url ? paraRehacer() : [grupo()]);
+};
+$("siguiente").onclick = async () => {
+  if (ocupado) return;
+  const g = siguiente();
+  v.actual = v.grupos.indexOf(g); pintar(); mostrarRevision();
+  await hacer([g]);
+};
+
+/** Guarda los cambios de esas partes, dibuja lo que falte y arma sus videos. */
+async function hacer(cuales) {
+  if (!validar(cuales)) return;
   trabajando(true); $("error").textContent = $("revMsg").textContent = ""; avance("Guardando los cambios…", 0);
   try {
     const abiertas = cuales.filter((g) => !g.listo).flatMap((g) => g.preguntas), titulo = $("titulo").value.trim();
     if (abiertas.length) await anotar(abiertas.map((q) => ({ ...paraHoja(q), estado: "En revisión", titulo })));
-    if (await armar(cuales)) $("revMsg").textContent = cuales.length > 1 ? "Videos actualizados." : "Video actualizado.";
+    const nuevas = cuales.filter((g) => !g.url), sinImagen = nuevas.flatMap((g) => g.preguntas).filter((q) => !q.img);
+    if (sinImagen.length) v.motivo = await buscarImagenes(sinImagen, 0.02, 0.6);
+    if (await armar(cuales, sinImagen.length ? 0.6 : 0)) $("revMsg").textContent = nuevas.length ? `Parte ${nuevas[0].n} generada. Revisala.` : cuales.length > 1 ? "Videos actualizados." : "Video actualizado.";
     pintar();
-  } catch (e) { $("revMsg").textContent = e.message; } finally { trabajando(false); }
-};
+  } catch (e) { $("revMsg").textContent = e.message; pintar(); } finally { trabajando(false); }
+}
 
 $("confirmar").onclick = async () => {
   const g = grupo();
@@ -296,7 +321,7 @@ $("confirmar").onclick = async () => {
     await anotar(g.preguntas.map((q) => ({ ...paraHoja(q), estado: "Confirmada", titulo })));
     g.listo = true; botones(); $("bajar").click();
     const faltan = v.grupos.filter((x) => !x.listo).map((x) => x.n);
-    $("revMsg").textContent = `${v.partes > 1 ? `Parte ${g.n} confirmada` : "Video confirmado"} y anotada en el Sheet.${faltan.length ? ` Falta revisar: ${faltan.join(", ")}.` : ""}`.replace("confirmado y anotada", "confirmado y anotado");
+    $("revMsg").textContent = `${v.partes > 1 ? `Parte ${g.n} confirmada` : "Video confirmado"} y anotada en el Sheet.${faltan.length ? ` Faltan: ${faltan.join(", ")}.` : ""}`.replace("confirmado y anotada", "confirmado y anotado");
   } catch (e) { $("revMsg").textContent = `No se pudo confirmar. ${e.message}`; } finally { trabajando(false); }
 };
 

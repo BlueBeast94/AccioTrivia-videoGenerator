@@ -155,3 +155,6 @@ dialog::backdrop { background: rgb(0 0 0 / .65); }
 .letra { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--gold); color: #3a140a; font: 700 20px Georgia, serif; }
 .dib.sin { display: grid; place-items: center; color: var(--muted); font-size: 13px; }
 #faltantes { margin-top: 10px; }
+.siguiente { width: 100%; white-space: normal; font-weight: 700; font-size: 16px; padding: 14px 18px; }
+[data-tema="rosco"] button.siguiente:not(.primary) { background: transparent; border: 2px solid var(--gold); color: var(--gold); }
+.sin-video { display: grid; place-items: center; aspect-ratio: 9 / 16; padding: 24px; text-align: center; border: 2px dashed var(--line); border-radius: 10px; color: var(--muted); }
