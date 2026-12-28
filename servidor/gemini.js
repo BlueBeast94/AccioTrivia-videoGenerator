@@ -4,9 +4,12 @@ import { parecidas, problema, respuesta, normal } from "../js/preguntas.js";
 const MODELOS = () => [...new Set([process.env.GEMINI_MODEL, "gemini-helium", "gemini-4-hydrogen"].filter(Boolean))];
 export const hayGemini = () => !!process.env.GEMINI_API_KEY;
 
-async function pedir(instruccion, entrada, { esquema, pensar = "medium", ms = 120000 }) {
-  let ultimo;
+/** fin: hora límite de todo el pedido, para no pasarse del tiempo que da Vercel. */
+export async function pedir(instruccion, entrada, { esquema, pensar = "medium", ms = 120000, fin = Infinity }) {
+  let ultimo = new Error("no alcanzó el tiempo");
   for (const model of MODELOS()) { // cada modelo gratis tiene su propio límite: si uno se agotó, prueba el otro
+    const queda = Math.min(ms, fin - Date.now());
+    if (queda < 5000) break;
     let r;
     try {
       r = await fetch(process.env.GEMINI_URL || "https://generativelanguage.googleapis.com/v1beta/interactions", {
@@ -16,7 +19,7 @@ async function pedir(instruccion, entrada, { esquema, pensar = "medium", ms = 12
           model, store: false, system_instruction: instruccion, input: entrada, generation_config: { thinking_level: pensar },
           ...(esquema && { response_format: { type: "text", mime_type: "application/json", schema: esquema } }),
         }),
-        signal: AbortSignal.timeout(ms),
+        signal: AbortSignal.timeout(queda),
       });
     } catch (e) { ultimo = new Error(e.name === "TimeoutError" ? "Gemini tardó demasiado" : "no pude conectarme con Gemini"); continue; }
     const j = await r.json().catch(() => null);
@@ -123,10 +126,10 @@ ${b.pruebas.map((e) => { const t = porUrl.get(e.url).texto, k = t.indexOf(e.cita
 const PERMITIDAS = new Set("svg g defs path rect circle ellipse line polyline polygon lineargradient radialgradient stop filter fegaussianblur clippath mask".split(" "));
 
 /** Un dibujo SVG nuevo con el estilo de los del sitio. */
-export async function dibujar(descripcion, ejemplo) {
+export async function dibujar(descripcion, ejemplo, luz = "luz cálida sobre verdes oscuros") {
   const t = await pedir(`Sos ilustrador y dibujás en código SVG. Devolvé solo el SVG, sin explicaciones ni markdown.
 - Primer elemento: <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1210" viewBox="0 0 1440 1210">
-- Escena nocturna, formas planas con volumen, luz cálida sobre verdes oscuros, un objeto principal grande y centrado que ocupe más de la mitad, y un fondo completo.
+- Escena nocturna, formas planas con volumen, ${luz}, un objeto principal grande y centrado que ocupe más de la mitad, y un fondo completo.
 - Solo path, rect, circle, ellipse, line, polygon, polyline, g, defs, degradados y feGaussianBlur. Sin texto, imágenes, scripts, estilos ni enlaces.
 - Nada de personas, personajes, actores, logos ni escudos. Es un dibujo original.
 - Menos de 14000 letras. Este es un ejemplo del estilo:

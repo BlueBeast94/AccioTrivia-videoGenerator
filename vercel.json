@@ -1,9 +1,11 @@
 {
   "rewrites": [
     { "source": "/clasica", "destination": "/generador.html" },
-    { "source": "/serie", "destination": "/serie.html" }
+    { "source": "/serie", "destination": "/serie.html" },
+    { "source": "/rosco", "destination": "/rosco.html" }
   ],
   "functions": {
-    "api/serie.js": { "maxDuration": 300, "includeFiles": "contenido/serie/**" }
+    "api/serie.js": { "maxDuration": 300, "includeFiles": "contenido/serie/**" },
+    "api/rosco.js": { "maxDuration": 300, "includeFiles": "contenido/rosco/**" }
   }
 }

@@ -15,13 +15,13 @@ async function decodeAudio(src) {
 }
 
 /** Mezcla la música (recortada, con fade) y los sonidos en un AudioBuffer estéreo. */
-export async function mixAudio({ total, music, musicVol = 1, fadeOut = 3, sounds, events, sfxVol = 1 }) {
+export async function mixAudio({ total, music, musicVol = 1, fadeOut = 3, loop = false, sounds, events, sfxVol = 1 }) {
   const ctx = new OfflineAudioContext(2, Math.ceil(total * SR), SR);
   if (music) {
     const m = await decodeAudio(music);
-    const end = Math.min(total, m.duration);
+    const end = loop ? total : Math.min(total, m.duration);
     const fade = Math.min(fadeOut, end / 3);
-    const src = ctx.createBufferSource(); src.buffer = m;
+    const src = ctx.createBufferSource(); src.buffer = m; src.loop = loop;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, 0);
     g.gain.linearRampToValueAtTime(musicVol, 0.4);

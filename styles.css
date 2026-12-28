@@ -131,3 +131,27 @@ dialog::backdrop { background: rgb(0 0 0 / .65); }
 .puerta.serie h2, .puerta.serie span { color: #dfeae6; }
 .puerta:hover { border-color: currentColor; }
 .puerta:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.elegir { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.puerta.rosco { background: linear-gradient(180deg, #57170f, #b84a08); }
+.puerta.rosco h2, .puerta.rosco span { color: #ffd98a; }
+
+/* ---------- de la A a la Z ---------- */
+[data-tema="rosco"] { --bg: #1d0b09; --card: #2f130d; --line: #6a3018; --text: #fbeede; --muted: #d8b096; --gold: #ffa63d; --green: #ffc34d; background: var(--bg); }
+[data-tema="rosco"] input:not([type=range]), [data-tema="rosco"] select, [data-tema="rosco"] .ficha, [data-tema="rosco"] .dib { background: #220d09; color: var(--text); }
+[data-tema="rosco"] button:not(.primary):not(.link), [data-tema="rosco"] .btn-sec, [data-tema="rosco"] .btn { background: #55220f; color: var(--text); }
+[data-tema="rosco"] .ficha:has(:checked), [data-tema="rosco"] .solapas [aria-pressed="true"] { background: #8a370c; border-color: var(--gold); }
+[data-tema="rosco"] #avance { background: #43190d; }
+[data-tema="rosco"] .circulo circle { stroke: #6a3018; }
+[data-tema="rosco"] .circulo #arco { stroke: var(--gold); }
+#partes { max-width: 260px; }
+.reparto { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 12px 0 0; }
+.reparto li { padding: 6px 12px; border-radius: 99px; background: #55220f; font-weight: 700; font-size: 14px; }
+.solapas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.solapas button { display: grid; gap: 2px; text-align: left; }
+.solapas span { font-size: 12.5px; color: var(--muted); }
+.solapas [aria-pressed="true"] span { color: var(--text); }
+.pregunta h3 > span { display: flex; align-items: center; gap: 10px; }
+.pregunta h3 .hint { margin: 0; font-weight: 400; }
+.letra { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--gold); color: #3a140a; font: 700 20px Georgia, serif; }
+.dib.sin { display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+#faltantes { margin-top: 10px; }

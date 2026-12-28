@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harry Potter de la A a la Z</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-tema="rosco">
+  <header>
+    <a class="volver" href="/">← Cambiar tipo de video</a>
+    <h1>Harry Potter de la A a la Z</h1>
+    <p>Una pregunta por letra. Elegís la dificultad y en cuántos videos se reparte, y aprobás cada parte antes de descargarla.</p>
+  </header>
+
+  <div id="unsupported" class="alert" hidden>
+    Este navegador no puede generar videos. Abrí la página en <b>Chrome</b> o <b>Edge</b> actualizado.
+  </div>
+
+  <main>
+    <section class="card ancho" id="aMedias" hidden>
+      <h2>Ruedas sin terminar</h2>
+      <p class="hint">Sus preguntas y dibujos ya están guardados. Podés seguir desde ahí.</p>
+      <div id="aMediasLista"></div>
+    </section>
+
+    <section class="card ancho" id="pedido">
+      <fieldset>
+        <legend>Dificultad</legend>
+        <div id="niveles" class="fichas"></div>
+      </fieldset>
+      <fieldset>
+        <legend id="partesTitulo">Cantidad de partes</legend>
+        <select id="partes" aria-labelledby="partesTitulo"></select>
+        <ol id="reparto" class="reparto"></ol>
+        <p class="hint" id="duracion"></p>
+      </fieldset>
+      <div id="claveCaja" hidden>
+        <label for="clave">Clave de la página</label>
+        <input id="clave" type="password" autocomplete="current-password">
+      </div>
+      <button id="generar" class="primary" disabled>Generar videos</button>
+      <p class="error msg" id="error" role="alert"></p>
+      <p class="hint" id="estado"></p>
+    </section>
+
+    <section class="card ancho" id="revision" hidden>
+      <h2 id="revTitulo" tabindex="-1">Revisá los videos</h2>
+      <div id="solapas" class="solapas" role="group" aria-label="Partes"></div>
+      <div class="revision">
+        <div class="lado">
+          <video id="video" controls playsinline></video>
+          <button id="actualizar" hidden></button>
+          <button id="confirmar" class="primary"></button>
+          <a id="bajar" class="btn" hidden>Descargar otra vez</a>
+          <p class="msg" id="revMsg" role="status"></p>
+          <button id="descartar" class="link">Descartar las partes sin confirmar</button>
+        </div>
+        <div>
+          <div id="avisos"></div>
+          <button id="faltantes" hidden></button>
+          <label for="titulo">Título de la portada (en todas las partes)</label>
+          <input id="titulo" type="text" maxlength="50">
+          <div id="musica">
+            <label for="tema">Música (en todas las partes)</label>
+            <select id="tema"></select>
+            <input id="temaArchivo" type="file" accept="audio/*" hidden>
+            <audio id="escuchar" controls preload="none"></audio>
+          </div>
+          <div id="preguntas"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="avance" hidden>
+    <div id="circulo" class="circulo" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle id="arco" cx="32" cy="32" r="28" pathLength="100"/></svg>
+      <b id="porcentaje">0%</b>
+    </div>
+    <div>
+      <p id="avanceTexto" role="status"></p>
+      <button id="cancelar" class="link" hidden></button>
+    </div>
+  </div>
+
+  <dialog id="imagenes" aria-labelledby="imgTitulo">
+    <div class="row between"><h2 id="imgTitulo">Cambiar imagen</h2><button id="imgCerrar" class="link">Cerrar</button></div>
+    <div id="imgIA">
+      <label for="imgPedido">Pedir un dibujo nuevo</label>
+      <div class="row"><input id="imgPedido" type="text" maxlength="200" placeholder="Ej: una escoba apoyada en una pared de piedra"><button id="imgDibujar">Dibujar</button></div>
+    </div>
+    <p class="msg" id="imgMsg" role="status"></p>
+    <p><label class="btn-sec">Subir una imagen mía<input id="imgSubir" type="file" accept="image/*" hidden></label></p>
+    <div id="galeria" class="galeria"></div>
+  </dialog>
+
+  <script type="module" src="/js/rosco.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+id;nivel;letra;pista;respuesta;imagen;dibujo;fuente
+rp-a;principiante;A;Prisión de los magos, custodiada por dementores;Azkaban;;Una fortaleza de piedra en una isla en medio del mar de noche;Azkaban
+rp-b;principiante;B;Serpiente gigante que vive en la Cámara de los Secretos;Basilisco;;Una serpiente verde gigante con ojos amarillos entre columnas de piedra;Basilisco
+rp-c;principiante;C;Gato anaranjado de Hermione;Crookshanks;;Un gato anaranjado peludo con cara chata sobre un sillón;Crookshanks
+rp-d;principiante;D;Elfo doméstico que queda libre gracias a un calcetín;Dobby;;Un calcetín viejo sobre un libro negro abierto;Dobby
+rp-e;principiante;E;Hechizo para desarmar al rival, el preferido de Harry;Expelliarmus;;Una varita volando por el aire con un destello rojo;Encantamiento desarmador
+rp-f;principiante;F;Fénix que acompaña a Dumbledore;Fawkes;;Un fénix rojo y dorado con las alas abiertas;Fawkes
+rp-g;principiante;G;Casa de Hogwarts que tiene un león como símbolo;Gryffindor;;Un león dorado sobre una tela roja;Gryffindor
+rp-h;principiante;H;Guardián de las llaves y los terrenos de Hogwarts;Hagrid;;Una cabaña de piedra redonda junto a un bosque, con calabazas;Rubeus Hagrid
+rp-i;principiante;I;Maldición imperdonable que controla la voluntad de otro;Imperius;;Hilos de títere brillantes colgando de una varita;Maldición Imperius
+rp-j;principiante;J;Nombre del padre de Harry;James;;Unos anteojos redondos sobre una foto con marco antiguo vacío;James Potter I
+rp-k;principiante;K;Buscador búlgaro que lleva a Hermione al Baile de Navidad;Krum;;Una escoba y una pelota dorada con alas en un estadio de noche;Viktor Krum
+rp-l;principiante;L;Hechizo que enciende una luz en la punta de la varita;Lumos;;Una varita con una luz blanca muy brillante en la punta;Encantamiento para encender varitas
+rp-m;principiante;M;Persona que no tiene poderes mágicos;Muggle;;Una calle común de casas iguales con un farol y un auto;Muggle
+rp-n;principiante;N;Serpiente que acompaña a Voldemort;Nagini;;Una serpiente larga y oscura enroscada junto a una chimenea;Nagini
+rp-enie;principiante;Ñ;Animal que más miedo le da a Ron;Araña;;Una araña grande colgando de su tela;Ron Weasley
+rp-o;principiante;O;Fabricante que le vende la varita a Harry;Ollivander;varita;;Ollivander
+rp-p;principiante;P;Encantamiento que ahuyenta a los dementores;Patronus;;Un ciervo plateado hecho de luz en un bosque oscuro;Encantamiento Patronus
+rp-q;principiante;Q;Deporte mágico que se juega sobre escobas;Quidditch;;Tres aros altos y una pelota dorada con alas;Quidditch
+rp-r;principiante;R;Mejor amigo de Harry, el menor de los varones Weasley;Ron;;Un tablero de ajedrez con piezas de piedra gigantes;Ron Weasley
+rp-s;principiante;S;Jefe de Slytherin y profesor de Pociones de Harry;Snape;caldero;;Severus Snape
+rp-t;principiante;T;Sapo que Neville pierde todo el tiempo;Trevor;sapo;;Trevor
+rp-u;principiante;U;Animal cuya sangre bebe Voldemort en el Bosque Prohibido;Unicornio;;Un unicornio blanco entre árboles oscuros;Unicornio
+rp-v;principiante;V;"Mago tenebroso al que llaman ""el que no debe ser nombrado""";Voldemort;;Una capa negra flotando entre niebla verde;Tom Riddle
+rp-w;principiante;W;Apellido de la familia pelirroja que vive en La Madriguera;Weasley;;Una casa alta y torcida de muchos pisos en el campo;Familia Weasley
+rp-x;principiante;X;Tren rojo que lleva a los alumnos al colegio;Expreso de Hogwarts;;Una locomotora roja a vapor cruzando un puente;Expreso de Hogwarts
+rp-y;principiante;Y;Fantasma que llora en el baño de las chicas;Myrtle;;Un baño antiguo con lavabos de piedra y agua en el piso;Myrtle Warren
+rp-z;principiante;Z;Marca con forma de rayo que Harry tiene en la frente;Cicatriz;;Un rayo dorado en un cielo de tormenta;Harry Potter
+ri-a;intermedio;A;Araña gigante que Hagrid crió cuando era alumno;Aragog;;Una araña gigante peluda en una cueva con telarañas;Aragog
+ri-b;intermedio;B;Criatura que toma la forma de lo que más miedo te da;Boggart;;Un ropero antiguo entreabierto con humo oscuro saliendo;Boggart
+ri-c;intermedio;C;Campeón de Hufflepuff en el Torneo de los Tres Magos;Cedric;;Una copa azul brillante en medio de un laberinto;Cedric Diggory
+ri-d;intermedio;D;Criatura encapuchada que se alimenta de la felicidad;Dementor;;Una capa negra rota flotando sobre un lago congelado;Dementor
+ri-e;intermedio;E;Objeto que muestra tu deseo más profundo;Espejo de Oesed;;Un espejo alto con marco dorado en una sala vacía;Espejo de Oesed
+ri-f;intermedio;F;Celador de Hogwarts, dueño de la Señora Norris;Filch;;Un farol y un manojo de llaves en un pasillo oscuro;Argus Filch
+ri-g;intermedio;G;Banco de los magos, manejado por duendes;Gringotts;boveda;;Gringotts
+ri-h;intermedio;H;Pueblo de magos que los alumnos visitan desde tercer año;Hogsmeade;;Un pueblo nevado con techos en punta y ventanas encendidas;Hogsmeade
+ri-i;intermedio;I;Cadáveres encantados que obedecen a un mago tenebroso;Inferi;;Un lago negro dentro de una cueva con luz verde;Inferi
+ri-j;intermedio;J;Apellido de Lee, relator de los partidos de quidditch;Jordan;;Un megáfono dorado en una tribuna con banderines;Lee Jordan
+ri-k;intermedio;K;Elfo doméstico de la familia Black;Kreacher;;Un guardapelo antiguo sobre una manta vieja;Kreacher
+ri-l;intermedio;L;Alumna de Ravenclaw cuyo padre dirige El Quisquilloso;Luna;;Unos anteojos de colores raros sobre una revista;Luna Lovegood
+ri-m;intermedio;M;Planta cuyo grito puede matar a quien lo escucha;Mandrágora;;Una planta con raíz arrugada saliendo de una maceta;Mandrágora
+ri-n;intermedio;N;Marca de la primera escoba voladora de Harry;Nimbus;;Una escoba voladora elegante flotando;Nimbus 2000
+ri-enie;intermedio;Ñ;Así llaman los mortífagos a Voldemort;Señor Tenebroso;;Un trono oscuro con niebla verde alrededor;Tom Riddle
+ri-o;intermedio;O;Magia que protege la mente de los intrusos;Oclumancia;;Un candado brillante rodeado de humo plateado;Oclumancia
+ri-p;intermedio;P;Vasija de piedra donde se pueden ver recuerdos;Pensadero;;Una vasija de piedra con líquido plateado que brilla;Pensadero
+ri-q;intermedio;Q;Pelota roja con la que se marcan los goles en quidditch;Quaffle;;Una pelota roja de cuero volando hacia un aro;Quaffle
+ri-r;intermedio;R;Esfera que se pone roja cuando te olvidaste de algo;Recordadora;;Una esfera de vidrio con humo rojo adentro;Recordadora
+ri-s;intermedio;S;Padrino de Harry que se transforma en perro;Sirius;;Un perro negro grande bajo la luna;Sirius Black
+ri-t;intermedio;T;Metamorfomaga que se casa con Remus Lupin;Tonks;;Un peine con mechones de pelo rosa y violeta;Nymphadora Tonks
+ri-u;intermedio;U;Profesora vestida de rosa que castiga con una pluma cruel;Umbridge;;Una taza rosa y un plato con dibujos de gatitos;Dolores Umbridge
+ri-v;intermedio;V;Poción que obliga a decir la verdad;Veritaserum;;Un frasco pequeño con un líquido transparente que brilla;Veritaserum
+ri-w;intermedio;W;Capitán de Gryffindor cuando Harry entra al equipo de quidditch;Wood;;Un baúl abierto con pelotas de cuero y una pelota dorada;Oliver Wood
+ri-x;intermedio;X;Nombre del padre de Luna;Xenophilius;;Una casa negra con forma de torre de ajedrez en una colina;Xenophilius Lovegood
+ri-y;intermedio;Y;Auror con un ojo mágico al que llaman Ojoloco;Moody;;Un ojo mágico azul dentro de un vaso de agua;Alastor Moody
+ri-z;intermedio;Z;Piedra del estómago de una cabra que sirve como antídoto;Bezoar;;Una piedra marrón arrugada junto a un mortero;Bezoar
+ra-a;avanzado;A;Hermano de Dumbledore que atiende Cabeza de Puerco;Aberforth;;Una taberna oscura con barriles y un farol;Aberforth Dumbledore
+ra-b;avanzado;B;Academia de magia francesa de Fleur Delacour;Beauxbatons;;Un carruaje celeste enorme tirado por caballos alados;Academia Beauxbatons
+ra-c;avanzado;C;Apellido del mortífago que se hizo pasar por Moody;Crouch;;Una petaca de metal sobre un baúl con muchas cerraduras;Bartemius Crouch Jr.
+ra-d;avanzado;D;Escuela de magia donde estudia Viktor Krum;Durmstrang;;Un barco antiguo saliendo de un lago de noche;Instituto Durmstrang
+ra-e;avanzado;E;Nombre del conductor del autobús noctámbulo;Ernie;;Un colectivo violeta de tres pisos en una calle de noche;Ernie Prang
+ra-f;avanzado;F;Encantamiento que esconde un secreto dentro de una persona;Fidelio;;Una llave dorada dentro de un corazón de luz;Encantamiento Fidelio
+ra-g;avanzado;G;Apellido de soltera de la madre de Voldemort;Gaunt;;Un anillo con una piedra negra sobre madera gastada;Merope Gaunt
+ra-h;avanzado;H;Bruja que le mostró a Tom Riddle la copa de Hufflepuff;Hepzibah;;Una copa dorada pequeña con dos asas en un cofre;Hepzibah Smith
+ra-i;avanzado;I;El menor de los hermanos Peverell, dueño de la capa;Ignotus;;Una capa plateada casi transparente colgada;Ignotus Peverell
+ra-j;avanzado;J;Apellido de Bertha, la empleada del Ministerio que mató Voldemort;Jorkins;;Un escritorio con papeles volando y una lámpara;Bertha Jorkins
+ra-k;avanzado;K;Director de Durmstrang durante el Torneo de los Tres Magos;Karkarov;;Un gorro de piel y un bastón sobre un baúl;Igor Karkarov
+ra-l;avanzado;L;Magia que permite entrar en la mente de otra persona;Legeremancia;;Una espiral de luz saliendo de una varita;Legeremancia
+ra-m;avanzado;M;Nombre de la madre de Voldemort;Merope;;Un guardapelo dorado sobre una mesa pobre;Merope Gaunt
+ra-n;avanzado;N;Prisión construida por Grindelwald, donde terminó encerrado;Nurmengard;;Una torre negra en una montaña nevada;Nurmengard
+ra-enie;avanzado;Ñ;Retrato que cuida la entrada a la sala común de Gryffindor;Señora Gorda;;Un marco dorado enorme en una pared de piedra, con una escalera;Dama Gorda
+ra-o;avanzado;O;Nombre de pila de Madame Maxime;Olympe;;Un zapato elegante gigante junto a uno normal;Olympe Maxime
+ra-p;avanzado;P;Apellido de los tres hermanos de las Reliquias de la Muerte;Peverell;;Un puente de piedra sobre un río oscuro;Familia Peverell
+ra-q;avanzado;Q;Nombre de pila del profesor Quirrell;Quirinus;;Un turbante violeta sobre un escritorio con ajos;Quirinus Quirrell
+ra-r;avanzado;R;Hermano de Sirius que robó el guardapelo de Voldemort;Regulus;;Un guardapelo antiguo hundido en agua oscura;Regulus Black
+ra-s;avanzado;S;Hechizo del Príncipe Mestizo que Harry usa contra Draco;Sectumsempra;;Un libro viejo de pociones con anotaciones y un destello;Sectumsempra
+ra-t;avanzado;T;Caballo alado que solo ven quienes presenciaron una muerte;Thestral;;Un caballo negro huesudo con alas de murciélago;Thestral
+ra-u;avanzado;U;Escuela de magia más grande del mundo, en África;Uagadou;;Un castillo de piedra en una montaña entre nubes;Uagadou
+ra-v;avanzado;V;Apellido de la profesora de Aritmancia;Vector;;Una pizarra con números y figuras geométricas;Septima Vector
+ra-w;avanzado;W;Elfina doméstica que trabajó para Barty Crouch;Winky;;Una botella y un repasador en la cocina de un castillo;Winky
+ra-x;avanzado;X;Mortífaga que mata a Sirius;Bellatrix;;Un arco de piedra antiguo con un velo negro;Bellatrix Lestrange
+ra-y;avanzado;Y;Mortífago que se agarra de Hermione y descubre Grimmauld Place;Yaxley;;Una puerta negra con un llamador de plata en forma de serpiente;Corban Yaxley
+ra-z;avanzado;Z;Apellido de Blaise, compañero de Draco en Slytherin;Zabini;;Una mesa elegante con copas en un vagón de tren;Blaise Zabini

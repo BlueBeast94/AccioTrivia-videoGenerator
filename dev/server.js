@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import driveHandler from "../api/drive.js";
 import serieHandler from "../api/serie.js";
+import roscoHandler from "../api/rosco.js";
 import { hojaPrueba, geminiPrueba } from "./prueba.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -31,11 +32,11 @@ http.createServer(async (req, res) => {
     req.query = Object.fromEntries(url.searchParams);
     return driveHandler(req, vercelRes(res));
   }
-  if (url.pathname === "/api/serie") {
+  if (url.pathname === "/api/serie" || url.pathname === "/api/rosco") {
     if (req.method === "POST") req.body = JSON.parse(await leer(req) || "{}");
-    return serieHandler(req, vercelRes(res));
+    return (url.pathname === "/api/rosco" ? roscoHandler : serieHandler)(req, vercelRes(res));
   }
-  if (url.pathname === "/api/_hoja") return hojaPrueba(req.method === "POST" ? await leer(req) : null, vercelRes(res));
+  if (url.pathname === "/api/_hoja") return hojaPrueba(req.method === "POST" ? await leer(req) : null, vercelRes(res), Object.fromEntries(url.searchParams));
   if (url.pathname === "/api/_gemini") return geminiPrueba(JSON.parse(await leer(req)), vercelRes(res));
   if (url.pathname === "/api/_guardar" && req.method === "POST") { // solo para pruebas locales
     const chunks = [];
@@ -47,6 +48,7 @@ http.createServer(async (req, res) => {
   }
   if (url.pathname === "/clasica") url.pathname = "/generador.html"; // igual que vercel.json
   if (url.pathname === "/serie") url.pathname = "/serie.html";
+  if (url.pathname === "/rosco") url.pathname = "/rosco.html";
   let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, "");
   if (!p || p.endsWith(path.sep)) p = path.join(p, "index.html");
   const file = path.join(ROOT, p);

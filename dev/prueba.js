@@ -7,17 +7,19 @@ import { fileURLToPath } from "node:url";
 const DEV = path.dirname(fileURLToPath(import.meta.url)), LIBRO = path.join(DEV, "salida", "hoja.json");
 
 /** Corre el planilla/Codigo.gs verdadero sobre una hoja guardada en dev/salida/hoja.json. */
-export async function hojaPrueba(cuerpo, res) {
-  let filas = JSON.parse(await fs.readFile(LIBRO, "utf8").catch(() => "null"));
-  if (filas) filas = filas.map((f) => f.map((v, i) => (i === 2 && /^\d{4}-/.test(v) ? new Date(v) : v)));
-  const h = { appendRow: (r) => filas.push(r), setFrozenRows() {}, getLastRow: () => filas.length,
-    getRange: (f, c, n, m) => ({ setFontWeight() {}, getValues: () => filas.slice(f - 1, f - 1 + n), setValues: (v) => { if (v[0].length !== m) throw new Error("columnas"); v.forEach((x, i) => (filas[f - 1 + i] = x)); } }) };
-  const ctx = vm.createContext({ Date, SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => filas && h, insertSheet: () => { filas = []; return h; } }) },
+let turno = Promise.resolve(); // de a un pedido por vez, como el candado del Sheet verdadero
+export const hojaPrueba = (...x) => (turno = turno.catch(() => {}).then(() => usarHoja(...x)));
+async function usarHoja(cuerpo, res, parameter) {
+  const libro = JSON.parse(await fs.readFile(LIBRO, "utf8").catch(() => "{}"));
+  for (const k in libro) libro[k] = libro[k].map((f) => f.map((v, i) => (i === 2 && /^\d{4}-/.test(v) ? new Date(v) : v)));
+  const hoja = (filas) => ({ appendRow: (r) => filas.push(r), setFrozenRows() {}, getLastRow: () => filas.length,
+    getRange: (f, c, n, m) => ({ setFontWeight() {}, getValues: () => filas.slice(f - 1, f - 1 + n), setValues: (v) => { if (v[0].length !== m) throw new Error("columnas"); v.forEach((x, i) => (filas[f - 1 + i] = x)); } }) });
+  const ctx = vm.createContext({ Date, SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => libro[n] && hoja(libro[n]), insertSheet: (n) => hoja((libro[n] = [])) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, ContentService: { MimeType: {}, createTextOutput: (t) => ({ setMimeType: () => t }) } });
   vm.runInContext(await fs.readFile(path.join(DEV, "..", "planilla", "Codigo.gs"), "utf8"), ctx);
-  const t = cuerpo ? ctx.doPost({ postData: { contents: cuerpo } }) : ctx.doGet();
+  const t = cuerpo ? ctx.doPost({ postData: { contents: cuerpo } }) : ctx.doGet({ parameter });
   await fs.mkdir(path.dirname(LIBRO), { recursive: true });
-  await fs.writeFile(LIBRO, JSON.stringify(filas));
+  await fs.writeFile(LIBRO, JSON.stringify(libro));
   res.setHeader("Content-Type", "application/json"); res.end(t);
 }
 
@@ -36,12 +38,26 @@ const LISTA = [
   P("¿Qué animal rechaza el revisor?", CASAS, "B", 1, [[TVL1, "The show opens on Halloween night in 1981"], [RSC1, "being killed in Godric's Hollow on Halloween, 1981"]], "gata"),
 ];
 
+const R = (letra, pista, respuesta, articulo, imagen = "") => ({ letra, pista, respuesta, articulo, imagen, dibujo: "Un baúl antiguo" });
+const ROSCO = [
+  R("A", "Tren y castillo lejos: isla con la cárcel del Ministerio", "Azkaban", "Azkaban"),
+  R("B", "Cerveza dulce que se toma en Las Tres Escobas", "Cerveza de manteca", "Cerveza de mantequilla"),
+  R("H", "Lechuza blanca que Hagrid le regala a Harry", "Hedwig", "Hedwig"),
+  R("H", "Casa del tejón", "Hufflepuff", "Hufflepuff"),
+  R("G", "Mala: artículo inventado, no tendría que pasar", "Gorgonzola", "Artículo que no existe 123"),
+  R("Z", "Mala: la respuesta no tiene la letra pedida", "Hedwig", "Hedwig"),
+  R("D", "Mala: la rechaza el revisor porque no va", "Draco", "Draco Malfoy"),
+  R("F", "Mala: el artículo no nombra la respuesta", "Floripondio", "Hedwig"),
+];
+
 export async function geminiPrueba(b, res) {
   const esq = b.response_format?.schema?.properties, falla = process.env.GEMINI_FALLA;
   if (falla) return res.status(+falla).json({ error: { message: "simulado" } });
   await new Promise((r) => setTimeout(r, 800));
   let t;
-  if (esq?.preguntas) t = JSON.stringify({ preguntas: LISTA });
+  if (esq?.preguntas?.items.properties.pista) t = JSON.stringify({ preguntas: ROSCO.filter((q) => b.input.split("\n")[1].includes(q.letra)) });
+  else if (esq?.revisiones?.items.properties.cita) t = JSON.stringify({ revisiones: b.input.split(/^### /m).slice(1).map((x) => ({ numero: parseInt(x), aprobada: !/revisor/.test(x), cita: x.split("Artículo:\n")[1].split(" ").slice(0, 8).join(" "), motivo: "" })) });
+  else if (esq?.preguntas) t = JSON.stringify({ preguntas: LISTA });
   else if (esq?.revisiones) t = JSON.stringify({ revisiones: [...b.input.split("Para revisar:")[1].matchAll(/^(\d+)\. \[episodio \d+\] (.*)$/gm)].map((m) => ({ numero: +m[1], aprobada: !/revisor/.test(m[2]), motivo: "" })) });
   else t = "```svg\n" + (await fs.readFile(path.join(DEV, "..", "contenido", "serie", "img", "baul.svg"), "utf8")) + "\n```";
   res.json({ status: "completed", steps: [{ type: "thought" }, { type: "model_output", content: [{ type: "text", text: t }] }] });
