@@ -53,7 +53,10 @@ async function nuevas(datos, avisos) {
   if (!hayGemini()) { avisos.push("Gemini no está conectado: usé preguntas del banco."); return []; }
   try {
     const r = await crearRosco({ ...datos, dibujos: await listaDibujos(), fin: Date.now() + 230000 });
-    return r.map((q) => ({ ...q, id: `r${crypto.randomUUID().slice(0, 12)}` }));
+    const [escritas, formato, wiki, aprobadas] = r.cuenta;
+    avisos.push(`Gemini escribió ${escritas} preguntas: ${formato} cumplen las reglas, ${wiki} figuran en la wiki y ${aprobadas} pasaron la revisión.`);
+    if (r.fallo) avisos.push(`Para algunas letras no pude crear preguntas nuevas: ${r.fallo}.`);
+    return r.preguntas.map((q) => ({ ...q, id: `r${crypto.randomUUID().slice(0, 12)}` }));
   } catch (e) {
     console.error(e);
     avisos.push(`No pude crear preguntas nuevas: ${e instanceof SyntaxError ? "Gemini respondió mal" : e.message}.`);
@@ -100,7 +103,7 @@ async function otra({ nivel, letra, video, parte, partes, titulo, enUso }) {
   const fila = { ...limpiarRosco(q), estado: "En revisión", video, parte, partes, titulo: String(titulo || "").slice(0, 60) };
   const { repetidas } = await guardarRosco([fila, ...creadas.filter((c) => c !== q).map(aBanco)]);
   if (repetidas.includes(fila.id)) throw new Aviso("Esa pregunta ya estaba en el Sheet. Probá de nuevo.");
-  return { pregunta: fila };
+  return { pregunta: fila, avisos };
 }
 
 /** Roscos completos con alguna parte sin confirmar. */

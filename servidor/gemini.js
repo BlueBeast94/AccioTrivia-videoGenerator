@@ -6,8 +6,11 @@ export const hayGemini = () => !!process.env.GEMINI_API_KEY;
 
 /** fin: hora límite de todo el pedido, para no pasarse del tiempo que da Vercel. */
 export async function pedir(instruccion, entrada, { esquema, pensar = "medium", ms = 120000, fin = Infinity }) {
-  let ultimo = new Error("no alcanzó el tiempo");
-  for (const model of MODELOS()) { // cada modelo gratis tiene su propio límite: si uno se agotó, prueba el otro
+  const fallas = [];
+  let ocupados = 0;
+  const modelos = MODELOS();
+  for (let i = 0; i < modelos.length; i++) {
+    const model = modelos[i], falla = (m) => fallas.push(`${m} (${model})`); // cada modelo gratis tiene su propio límite: si uno se agotó, prueba el otro
     const queda = Math.min(ms, fin - Date.now());
     if (queda < 5000) break;
     let r;
@@ -21,18 +24,19 @@ export async function pedir(instruccion, entrada, { esquema, pensar = "medium", 
         }),
         signal: AbortSignal.timeout(queda),
       });
-    } catch (e) { ultimo = new Error(e.name === "TimeoutError" ? "Gemini tardó demasiado" : "no pude conectarme con Gemini"); continue; }
+    } catch (e) { falla(e.name === "TimeoutError" ? "Gemini tardó demasiado" : "no pude conectarme con Gemini"); continue; }
     const j = await r.json().catch(() => null);
     if (r.ok) {
       const t = (j?.steps || []).filter((s) => s.type === "model_output").flatMap((s) => s.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
       if (t) return t;
-      ultimo = new Error("Gemini no devolvió nada"); continue;
+      falla("Gemini no devolvió nada"); continue;
     }
     console.error("Gemini", model, r.status, j?.error?.message);
     if (r.status === 401 || r.status === 403 || (r.status === 400 && /api.?key/i.test(j?.error?.message || ""))) throw new Error("la clave de Gemini no es válida");
-    ultimo = new Error(r.status === 429 ? "Gemini llegó a su límite gratis por ahora" : `Gemini respondió con un error (${r.status})`);
+    if (r.status >= 500 && !ocupados++) { await new Promise((ok) => setTimeout(ok, 3000)); i--; continue; } // saturado: un intento más
+    falla(r.status === 429 ? "Gemini llegó a su límite gratis por ahora" : `Gemini respondió con un error ${r.status}`);
   }
-  throw ultimo;
+  throw new Error(fallas.join(" y ") || "no alcanzó el tiempo");
 }
 
 const txt = { type: "string" };
@@ -134,10 +138,12 @@ export async function dibujar(descripcion, ejemplo, luz = "luz cálida sobre ver
 - Nada de personas, personajes, actores, logos ni escudos. Es un dibujo original.
 - Menos de 14000 letras. Este es un ejemplo del estilo:
 ${ejemplo}`, `Dibujá: ${descripcion}`, { pensar: "low", ms: 110000 });
-  const svg = (t.match(/<svg\b[\s\S]*<\/svg>/i) || [])[0];
+  // Comentarios, títulos y metadatos no se ven: se sacan en vez de rechazar el dibujo.
+  const svg = (t.match(/<svg\b[\s\S]*<\/svg>/i) || [])[0]?.replace(/<!--[\s\S]*?-->/g, "").replace(/<(title|desc|metadata)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
   if (!svg) throw new Error("Gemini no devolvió un dibujo");
-  for (const [, n] of svg.matchAll(/<\/?([a-z][\w:-]*)/gi)) if (!PERMITIDAS.has(n.toLowerCase())) throw new Error("el dibujo trae algo que no se permite");
-  if (/\son\w+\s*=|href\s*=|<!|<\?|url\(\s*["']?(?!#)/i.test(svg)) throw new Error("el dibujo trae algo que no se permite");
+  for (const [, n] of svg.matchAll(/<\/?([a-z][\w:-]*)/gi)) if (!PERMITIDAS.has(n.toLowerCase())) throw new Error(`el dibujo trae algo que no se permite (${n})`);
+  const raro = svg.match(/\son\w+\s*=|href\s*=|<!|<\?|url\(\s*["']?(?!["'#\s])/i);
+  if (raro) throw new Error(`el dibujo trae algo que no se permite (${raro[0].trim()})`);
   const dentro = svg.replace(/^<svg\b[^>]*>/i, "");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1210" viewBox="0 0 1440 1210">${dentro}`;
 }
