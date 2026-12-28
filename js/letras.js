@@ -21,6 +21,8 @@ export function relacion(letra, respuesta) {
 
 const comoTrivia = (q) => ({ pregunta: q.pista, correcta: "A", opcion_a: q.respuesta });
 export const repetida = (a, b) => parecidas(comoTrivia(a), comoTrivia(b));
+/** Nombre del archivo del dibujo de una respuesta. */
+export const nombreDibujo = (r) => normal(r).replace(/ /g, "-");
 export const mismaRespuesta = (a, b) => normal(a.respuesta) === normal(b.respuesta);
 
 /** Devuelve el primer problema de una pregunta del rosco, o null si está bien. */

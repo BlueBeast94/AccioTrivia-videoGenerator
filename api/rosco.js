@@ -12,7 +12,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parseCSV } from "../js/sources.js";
 import { NIVELES_SERIE, normal } from "../js/preguntas.js";
-import { ABECEDARIO, MAX_PARTES, mismaRespuesta, partir, problemaRosco, repetida } from "../js/letras.js";
+import { ABECEDARIO, MAX_PARTES, mismaRespuesta, nombreDibujo, partir, problemaRosco, repetida } from "../js/letras.js";
 import { dibujar, hayGemini } from "../servidor/gemini.js";
 import { crearRosco } from "../servidor/rosco.js";
 import { enlace } from "../servidor/wiki.js";
@@ -25,6 +25,8 @@ class Aviso extends Error {}
 
 const banco = async () => parseCSV(await fs.readFile(path.join(DIR, "banco.csv"), "utf8")).map(({ fuente, ...q }) => ({ ...q, fuentes: enlace(fuente) }));
 const listaDibujos = async () => (await fs.readdir(path.join(DIR, "img"))).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4));
+/** Los que sirven para cualquier pregunta. Los hechos para una respuesta del banco no se le ofrecen a Gemini. */
+const dibujosGenerales = async () => { const propios = new Set((await banco()).map((q) => nombreDibujo(q.respuesta))); return (await listaDibujos()).filter((d) => !propios.has(d)); };
 const libre = (q) => q.estado === "Banco" || (q.estado === "En revisión" && Date.now() - Date.parse(q.fecha) > ESPERA);
 const clave = (respuesta) => normal(respuesta).slice(0, 60);
 
@@ -52,7 +54,7 @@ async function material() {
 async function nuevas(datos, avisos) {
   if (!hayGemini()) { avisos.push("Gemini no está conectado: usé preguntas del banco."); return []; }
   try {
-    const r = await crearRosco({ ...datos, dibujos: await listaDibujos(), fin: Date.now() + 230000 });
+    const r = await crearRosco({ ...datos, dibujos: await dibujosGenerales(), fin: Date.now() + 230000 });
     const [escritas, formato, wiki, aprobadas] = r.cuenta;
     avisos.push(`Gemini escribió ${escritas} preguntas: ${formato} cumplen las reglas, ${wiki} figuran en la wiki y ${aprobadas} pasaron la revisión.`);
     if (r.fallo) avisos.push(`Para algunas letras no pude crear preguntas nuevas: ${r.fallo}.`);

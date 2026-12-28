@@ -3,7 +3,7 @@ import { loadFonts, NIVELES } from "./engine.js";
 import { RoscoRenderer, TR } from "./rosco-engine.js";
 import { decodeImage } from "./sources.js";
 import { browserSupported, mixAudio, encodeMP4 } from "./encode.js";
-import { MAX_PARTES, mismaRespuesta, partir, problemaRosco, relacion, repetida } from "./letras.js";
+import { MAX_PARTES, mismaRespuesta, nombreDibujo, partir, problemaRosco, relacion, repetida } from "./letras.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
@@ -111,6 +111,9 @@ async function buscarImagenes(ps, desde, hasta) {
   if (faltan.length) {
     const { dibujos } = await api({ accion: "dibujos", respuestas: faltan.map((q) => q.respuesta) });
     await Promise.all(faltan.map(async (q, i) => { if (dibujos[i]) await deSvg(q, dibujos[i]).catch(() => {}); }));
+    faltan = faltan.filter((q) => !q.img);
+    // Los dibujos del sitio hechos para una respuesta se llaman como ella: "Señor Tenebroso" -> senor-tenebroso.svg
+    await Promise.all(faltan.map(async (q) => { const n = nombreDibujo(q.respuesta); if (info.dibujos.includes(n)) await deLista(q, n, false).catch(() => {}); }));
     faltan = faltan.filter((q) => !q.img);
   }
   if (faltan.length && info.gemini) {
